@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FINANCE OS 5.0 · 个人账本</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body><div id="finRoot">
+<header>
+  <div class="brand">FINANCE OS <small>PERSONAL FINANCIAL INTELLIGENCE</small></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button id="privacyToggle" title="隐藏/显示金额">👁 隐藏金额</button>
+    <span class="pill"><span id="v4status">正在打开本地账本</span></span>
+  </div>
+</header>
+<main class="wrap">
+ <div id="writeWarning" hidden class="notice" role="alert"></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。V5.0 沿用 V4 账本，与更早版本分别保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="auditNote" hidden class="notice"></div>
+<div class="top">
+  <div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.0</div>
+    <h1>个人金融数据驾驶舱</h1>
+    <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
+  </div>
+  <div style="width:160px"><label class="muted">统计月份</label><input id="month" type="month"></div>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="label">本月收入</div><div class="value green" id="income">¥0.00</div><div class="muted">INCOME</div></div>
+  <div class="card"><div class="label">本月净消费</div><div class="value red" id="expense">¥0.00</div><div class="muted">EXPENSE (NET)</div></div>
+  <div class="card"><div class="label">本月现金流结余</div><div class="value cyan" id="cashflow">¥0.00</div><div class="muted">NET CASH FLOW<span id="borrowNote" class="mini" style="display:block"></span></div></div>
+  <div class="card"><div class="label">总资产</div><div class="value green" id="assetCard">¥0.00</div><div class="muted">TOTAL ASSETS</div></div>
+  <button type="button" class="card" id="debtShortcut" title="查看所有未结清负债"><div class="label">总负债 · 全部未还</div><div class="value red" id="debtCard">¥0.00</div><div class="mini" id="allDebtCount">查看全部</div></button>
+  <div class="card"><div class="label">当前净资产</div><div class="value cyan" id="networth">¥0.00</div><div class="muted">NET WORTH</div></div>
+</div>
+
+<nav>
+  <button data-tab="overview">总览</button>
+  <button data-tab="transactions">交易明细</button>
+  <button data-tab="accounts">账户</button>
+  <button data-tab="assets">其他资产</button>
+  <button class="active" data-tab="liabilities">负债<span id="creditNavBadge" class="nav-badge hidden">0</span></button>
+  <button data-tab="invest">投资</button>
+  <button data-tab="budget">预算管理</button>
+  <button data-tab="reports">报表</button>
+  <button data-tab="import">账单导入</button>
+  <button data-tab="analysis">深度分析</button>
+  <button data-tab="backup">数据备份</button>
+</nav>
+
+<!-- 总览 -->
+<section id="overview" class="tabscreen">
+  <div class="grid">
+    <div class="panel"><h2>本月预算执行 <span>BUDGET STATUS</span></h2><div id="budgetOverview" class="empty">尚未设置本月预算</div></div>
+    <div class="panel"><h2>消费结构 <span>EXPENSE MIX</span></h2><canvas id="pie"></canvas><div id="pieLegend" class="muted"></div></div>
+    <div class="panel"><h2>消费分类排行 <span>EXPENSE RANKING</span></h2><div id="expenseBars" class="empty">暂无消费数据</div></div>
+    <div class="panel"><h2>资产构成 <span>ASSET MIX</span></h2><canvas id="assetPie"></canvas><div id="assetLegend" class="muted"></div></div>
+    <div class="panel"><h2>账户资金分布 <span>WHERE THE MONEY IS</span></h2><div id="accountBars" class="empty">还没有可用账户</div></div>
+    <div class="panel"><h2>必要性分析 <span>NECESSITY · 点击条目查看明细</span></h2><div id="necessity" class="empty">暂无本月消费数据</div></div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="panel"><h2>负债快照 <span>DEBT SNAPSHOT</span></h2><div id="debtSnapshot" class="empty">暂无负债记录</div></div>
+    <div class="panel"><h2><b id="overviewDueTitle">所选月还款日历</b> <span>DUE THIS MONTH</span></h2><div id="dueThisMonth" class="empty">本月没有还款计划</div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>最近交易 <span>RECENT ACTIVITY</span></h2><div id="recent"></div></div>
+</section>
+
+<!-- 交易明细 -->
+<section id="transactions" class="tabscreen">
+  <div class="panel"><h2 id="txFormTitle">新增交易 <span>MANUAL ENTRY</span></h2>
+    <div class="formgrid">
+      <div class="field"><label>日期</label><input id="tDate" type="date"></div>
+      <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
+      <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
+        <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>内部账户划转</option><option>其他</option>
+      </select></div>
+      <div class="field" id="wrapItem"><label id="tItemLabel">商品 / 服务</label><input id="tItem" placeholder="例如：洗衣液 1kg / 午餐"></div>
+      <div class="field" id="wrapMerchant"><label id="tMerchantLabel">商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
+      <div class="field"><label>金额（元）</label><input id="tAmount" type="number" min="0" step=".01" placeholder="0.00"></div>
+      <div class="field" id="wrapQty"><label>数量</label><input id="tQty" type="number" min="0.01" step=".01" value="1"></div>
+      <div class="field" id="wrapPayment"><label>支付方式</label><select id="tPayment"><option>微信支付</option><option>支付宝</option><option>银行卡</option><option>现金</option><option>其他</option></select></div>
+      <div class="field" id="wrapNeed"><label>必要性</label><select id="tNeed"><option>必要</option><option>非必要</option><option>待判断</option></select></div>
+      <div class="field" id="wrapAccount"><label id="tAccountLabel">账户（钱从哪出 / 进哪）</label><select id="tAccount"></select></div>
+      <div class="field hidden" id="wrapToAccount"><label>转入账户</label><select id="tToAccount"></select></div>
+      <div class="field" id="wrapCredit" style="grid-column:1/-1">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text)">
+          <input type="checkbox" id="tCredit" style="width:auto;margin:0">
+          <span>信用挂账：花呗 / 白条 / 信用卡支付，本月先记消费，下月实际扣款时再还款</span>
+        </label>
+      </div>
+      <div class="field hidden" id="wrapCreditLiability"><label>信用负债项目</label><select id="tCreditLiability"></select></div>
+      <div class="field hidden" id="wrapCreditDue"><label>预计扣款 / 还款日</label><input id="tCreditDue" type="date"></div>
+      <div class="field hidden" id="wrapBorrowRate"><label>年利率（%，选填）</label><input id="tBorrowRate" type="number" min="0" step=".01"></div>
+      <div class="field hidden" id="wrapBorrowMonthly"><label>每期还款额（元，选填）</label><input id="tBorrowMonthly" type="number" min="0" step=".01"></div>
+      <div class="field hidden" id="wrapBorrowDue"><label>还款日（1-31，选填）</label><input id="tBorrowDue" type="number" min="1" max="31"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="addTx">＋ 保存交易</button>
+      <button id="cancelTxEdit" class="hidden">取消编辑</button>
+      <span class="mini" id="txHint">转账不计入收入或支出，只移动账户余额</span>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span></h2>
+    <div class="formgrid" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr">
+      <div class="field"><label>搜索商品 / 商家</label><input id="searchTx" placeholder="输入关键词"></div>
+      <div class="field"><label>分类筛选</label><select id="filterCat">
+        <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>内部账户划转</option><option>其他</option>
+      </select></div>
+      <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
+      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
+      <div class="field"><label>月份</label><input id="filterMonth" type="month"></div>
+    </div>
+    <div id="txFilterHint" class="notice hidden" style="margin-bottom:10px"></div>
+    <div id="txTable"></div>
+  </div>
+</section>
+
+<!-- 账户 -->
+<section id="accounts" class="tabscreen">
+  <div class="notice">支持多账户管理。如果某张卡或某个平台不用了，可以点击「停用」。停用不会影响历史数据，只是录入新交易时不再显示。</div>
+  <div class="two">
+    <div class="panel"><h2>新增账户 <span>ACCOUNT</span></h2>
+      <div class="formgrid" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label>账户名称 *</label><input id="accName" placeholder="例如：招行卡 / 微信零钱"></div>
+        <div class="field"><label>账户类型</label><select id="accType"><option>银行卡</option><option>微信</option><option>支付宝</option><option>现金</option><option>家人保管</option><option>其他</option></select></div>
+        <div class="field"><label>初始余额生效日</label><input id="accountSince" type="date"></div><div class="field"><label>初始余额（元）</label><input id="accInit" type="number" min="0" step=".01" placeholder="0.00"></div>
+        <div class="field"><label>备注</label><input id="accNote" placeholder="可选"></div>
+      </div>
+      <div class="actions"><button class="primary" id="addAccount">添加账户</button></div>
+    </div>
+    <div class="panel"><h2>账户汇总 <span>SUMMARY</span></h2>
+      <div class="barrow"><span>账户总余额</span><div></div><b id="accountTotal" style="text-align:right">¥0.00</b></div>
+      <div class="barrow"><span>活跃账户数</span><div></div><b id="accountCount" style="text-align:right">0</b></div>
+      <hr style="border-color:var(--line)">
+      <div class="label">其他资产（房产、理财等）</div><div class="value cyan" id="manualAssetValue">¥0.00</div>
+      <div class="mini">总资产 = 账户总余额 + 其他资产 + 投资市值</div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>账户明细 <span>ACCOUNT LIST</span></h2><div id="accountTable"></div></div>
+  <div class="panel" style="margin-top:14px"><h2>余额调整记录 <span>ADJUSTMENTS</span></h2><div id="adjustTable"></div></div>
+</section>
+
+<!-- 其他资产 -->
+<section id="assets" class="tabscreen">
+  <div class="notice">这里登记不常动的资产，比如房产、车辆、理财、公积金。日常零钱请用「账户」管理；理财 / 基金请到「投资」页登记。</div>
+  <div class="two">
+    <div class="panel"><h2>登记其他资产 <span>ASSET ENTRY</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>项目名称</label><input id="aName" placeholder="房产、理财、公积金"></div>
+        <div class="field"><label>类型</label><select id="aType"><option>房产</option><option>车辆</option><option>公积金</option><option>其他</option></select></div>
+        <div class="field"><label>所属机构</label><input id="aOrg" placeholder="可选"></div>
+        <div class="field"><label>资产生效日</label><input id="assetSince" type="date"></div><div class="field"><label>金额（元）</label><input id="aAmount" type="number" min="0" step=".01"></div>
+        <div class="field"><label>备注</label><input id="aNote" placeholder="可选"></div>
+      </div>
+      <div class="actions"><button class="primary" id="addAsset">添加资产</button></div>
+    </div>
+    <div class="panel"><h2>资产负债概览 <span>NET WORTH</span></h2>
+      <div class="barrow"><span>账户余额</span><div></div><b id="accSum" style="text-align:right">¥0</b></div>
+      <div class="barrow"><span>其他资产</span><div></div><b id="manualSum" style="text-align:right">¥0</b></div>
+      <div class="barrow"><span>投资市值</span><div></div><b id="investSum" style="text-align:right">¥0</b></div>
+      <div class="barrow"><span>负债总额</span><div></div><b id="debtSum" style="text-align:right">¥0</b></div>
+      <div class="barrow"><span>负债率</span><div></div><b id="debtRatio" style="text-align:right">—</b></div>
+      <hr style="border-color:var(--line)">
+      <div class="label">净资产</div><div class="value cyan" id="net2">¥0.00</div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>其他资产明细</h2><div id="assetTable"></div></div>
+</section>
+
+<!-- 负债 -->
+<section id="liabilities" class="tabscreen active">
+  <div class="panel" id="allDebtBox">
+    <div class="debtTiles">
+      <div><div class="label">总负债 · 全部月份</div><strong class="value red" id="liabTotal"></strong><div class="mini" id="liabCount"></div></div>
+      <div><div class="label" id="dueCaption">所选月应还未还</div><strong class="value amber" id="liabDue"></strong><div class="mini">仅统计当月有还款计划的项目</div></div>
+      <div><div class="label">其中 · 信用挂账待还</div><strong class="value" id="liabCredit"></strong><div class="mini">已包含在总负债中</div></div>
+    </div>
+    <div class="mini">总负债包含所有未还本金和信用欠款，包括以后月份到期的部分。切换月份或筛选类型不影响总额，未发生的利息不计入。</div>
+    <div id="termNotice" class="notice" hidden></div><div id="liabAllRows"></div>
+  </div>
+  <div class="grid">
+    <div class="panel"><h2>登记负债 <span>LIABILITY ENTRY</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>名称 *</label><input id="lName" placeholder="例如：招商信用卡 / 房贷"></div>
+        <div class="field"><label>负债类型</label><select id="lType"><option>信用卡</option><option>花呗/白条</option><option>房贷</option><option>车贷</option><option>消费贷</option><option>亲友借款</option><option>其他</option></select></div>
+        <div class="field"><label>债权人 / 平台</label><input id="lCreditor" placeholder="招商银行 / 支付宝"></div>
+        <div class="field"><label>本金（元）</label><input id="lPrincipal" type="number" min="0" step=".01"></div>
+        <div class="field"><label>全部未还本金 / 欠款（元）</label><input id="lRemaining" type="number" min="0" step=".01" placeholder="请填所有未还期数的合计"></div>
+        <div class="field"><label>年利率（%）</label><input id="lRate" type="number" min="0" step=".01"></div>
+        <div class="field"><label>还款方式</label><select id="lMethod"><option>等额本息</option><option>等额本金</option><option>先息后本</option><option>一次性还</option><option>最低还款</option><option>其他</option></select></div>
+        <div class="field"><label>账单日（1-31）</label><input id="lBillDay" type="number" min="1" max="31"></div>
+        <div class="field"><label>还款日（1-31）<span class="red">*</span></label><input id="lDueDay" type="number" min="1" max="31" placeholder="必填才能进日历"></div>
+        <div class="field"><label>总期数</label><input id="lTotal" type="number" min="0" step="1"></div>
+        <div class="field"><label>已还期数</label><input id="lPaid" type="number" min="0" step="1"></div>
+        <div class="field"><label>每期还款额（元）</label><input id="lMonthly" type="number" min="0" step=".01"></div>
+        <div style="grid-column:1/-1" class="notice"><button id="fillTerms">免息等额分期 · 按剩余期数填入</button> <span id="termHint">有利息或手续费的分期请按账单填写未还本金。</span></div>
+        <div class="field"><label>起始日期</label><input id="lStart" type="date"></div>
+        <div class="field"><label>到期日期</label><input id="lEnd" type="date"></div>
+        <div class="field"><label>还款本金也计入支出</label><select id="lAsExpense"><option>是</option><option>否</option></select></div>
+        <div class="field" style="grid-column:span 2"><label>备注</label><input id="lNote" placeholder="可选"></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="saveLiability">＋ 保存负债</button>
+        <button id="cancelLiabilityEdit" class="hidden">取消编辑</button>
+      </div>
+    </div>
+    <div class="panel"><h2>总负债构成 <span>DEBT OVERVIEW</span></h2>
+      <div class="mini">按全部未还余额分组，含跨月欠款。</div>
+
+      <canvas id="debtPie"></canvas><div id="debtLegend" class="muted"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h2>信用挂账待还 <span>CREDIT BILLS</span></h2>
+    <div class="notice" style="margin-bottom:12px">消费发生月已计入支出；这里列出所有月份的未还挂账。点击「确认还款」后会扣减所选账户，并减少对应负债，不会再重复记一笔消费支出。</div>
+    <div id="creditBillSummary"></div>
+    <div id="creditBillTable"></div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="panel"><h2><b id="dueMonthTitle">所选月还款日历</b> <span>DUE THIS MONTH</span></h2><div id="repayCalendar"></div></div>
+    <div class="panel"><h2>未来 12 个月还款压力 <span>FORECAST</span></h2>
+      <div class="mini" style="margin-bottom:10px">* 预测基于当前剩余欠款和每期还款额自动推算。如果当前月份已登记过还款，则本月预测为 0，从下个月开始计算。</div>
+      <div id="debtForecast"></div>
+    </div>
+  </div>
+  <div class="panel" id="repayPanel" style="margin-top:14px">
+    <h2>登记还款 <span>REPAYMENT</span></h2>
+    <div class="formgrid">
+      <div class="field"><label>负债项目</label><select id="rLiability"></select></div>
+      <div class="field"><label>还款日期</label><input id="rDate" type="date"></div>
+      <div class="field"><label>还款金额（元）</label><input id="rAmount" type="number" min="0" step=".01"></div>
+      <div class="field"><label>其中本金（元，留空等于金额）</label><input id="rPrincipal" type="number" min="0" step=".01"></div>
+      <div class="field"><label>其中利息（自动）</label><input id="rInterest" type="number" readonly></div>
+      <div class="field"><label>付款账户 *</label><select id="rAccount"></select></div>
+      <div class="field"><label>备注</label><input id="rNote" placeholder="可选"></div>
+    </div>
+    <div class="actions">
+      <label class="mini"><input type="checkbox" id="rCountPeriod" checked style="margin-right:6px">计入期数</label>
+      <label class="mini" id="rPeriodsWrap">本次还款期数 <input type="number" id="rPeriods" min="1" step="1" value="1" style="width:64px;display:inline-block"></label>
+      <label class="mini"><input type="checkbox" id="rAsExpense" style="margin-right:6px">还款本金也计入支出</label>
+      <button class="primary" id="addRepay">确认还款</button>
+      <button id="repayAllBtn" class="warn">一键还清</button>
+      <button id="cancelRepayEdit" class="hidden">取消修改</button>
+      <span class="mini" id="rHint"></span>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <h2>还款计划表 <span>AMORTIZATION SCHEDULE</span></h2>
+    <div class="field" style="max-width:440px;margin-bottom:12px"><label>选择负债（需已填本金 / 年利率 / 总期数）</label><select id="planLiability"></select></div>
+    <div id="scheduleTable" class="empty">暂无计划</div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>负债明细 <span>LIABILITY DATABASE</span></h2><div id="liabilityTable"></div></div>
+  <div class="panel" style="margin-top:14px"><h2>还款记录 <span>REPAYMENT LOG</span></h2><div id="repayTable"></div></div>
+</section>
+
+<!-- 投资 -->
+<section id="invest" class="tabscreen">
+<div class="wrapline">
+ <div><h2 style="font-size:20px">每日盈亏</h2><div class="mini">按产品记录人民币金额 · 红涨绿跌</div></div>
+ <div class="bar"><button id="pPrev" aria-label="前一天">‹</button><input id="pDay" type="date" aria-label="盈亏日期"><button id="pNext" aria-label="后一天">›</button><button id="pToday">今天</button><button class="primary" id="pNew">＋ 添加产品</button></div>
+</div>
+<div id="pScores" class="score"></div>
+<div id="ivPending" class="notice hidden"></div>
+<details id="pCreate" class="newbox tray"><summary>新增基金、股票或其他产品</summary>  <div class="two" style="margin-top:14px">
+    <div class="panel"><h2>新增产品 <span>NEW PRODUCT</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>产品名称 *（不可重名）</label><input id="ipName" placeholder="例如：沪深300ETF"></div>
+        <div class="field"><label>期初市值（元，选填）</label><input id="ipOpening" type="text" inputmode="decimal" placeholder="所选日期涨跌前的市值"></div><div class="field"><label>产品代码</label><input id="ipCode" placeholder="如：510300 / 理财登记码 6 位"></div>
+        <div class="field"><label>平台 / 渠道</label><input id="ipPlatform" placeholder="支付宝 / 招行"></div>
+        <div class="field"><label>类型</label><select id="ipCategory"><option>基金</option><option>股票</option><option>银行理财</option><option>黄金</option><option>其他</option></select></div>
+        <div class="field"><label>默认账户</label><select id="ipAccount"></select></div>
+        <div class="field" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ipByShare" style="width:auto;margin:0"><span>按份额记账（需通过申购登记份额，期初市值请留空）</span></label></div>
+        <div class="field" style="grid-column:1/-1"><label>备注</label><input id="ipNote" placeholder="可选"></div>
+      </div>
+      <div class="actions"><button class="primary" id="addInvestProduct">添加产品</button><button id="pStopEdit" hidden>取消编辑</button><span class="mini" id="pEditHint"></span></div><p class="mini">期初市值视为起始成本，不扣账户余额。若准备登记申购，请留空，避免重复计入。</p>
+    </div>
+    <div class="panel"><h2>迁移旧资产 <span>MIGRATE</span></h2>
+      <p class="muted">把「其他资产」里类型为「理财 / 基金股票」的记录转成投资产品：成本 = 当前金额，不记份额。迁移后原资产记录删除。</p>
+      <div class="actions"><button id="migrateInvestAssets">扫描并手动迁移</button></div>
+      <div id="migrateResult" class="mini" style="margin-top:8px"></div>
+    </div>
+  </div></details>
+<div class="panel">
+ <div class="wrapline"><h2 id="pEntryTitle">填写涨跌金额</h2><span id="pCount" class="mini"></span></div>
+ <div class="mini" style="margin-top:7px">选“涨”或“跌”后填金额，也能直接输入 −35.60。填 0 表示持平，留空不修改已有记录。</div>
+ <div id="pRows"></div>
+ <div class="wrapline toolbar"><span id="pDraft" role="status"></span><div class="bar"><button id="pCancel">重置输入</button><button class="primary" id="pSave">保存当日盈亏</button></div></div>
+ <div id="pMsg" class="amber" role="alert"></div>
+</div>
+<div class="wrapline toolbar">
+ <div class="bar"><button id="pBack" aria-label="上个月">‹</button><strong id="pMonth"></strong><button id="pForward" aria-label="下个月">›</button></div>
+ <div class="bar"><label for="pScope" class="mini">图表与明细</label><select id="pScope" style="max-width:190px"></select></div>
+</div>
+<div class="plots">
+ <div class="panel"><div class="wrapline plothead"><h2>盈亏日历</h2><span class="mini">点日期补记或修改</span></div><div id="pcal"></div><div id="pStats" class="legend"></div></div>
+ <div class="panel"><div class="wrapline plothead"><h2>收益趋势</h2><div class="bar"><select id="pMode" aria-label="趋势类型"><option value="sum">月内累计</option><option value="daily">每日盈亏</option></select></div></div><div id="pTrend"></div><div id="pchart"></div><div class="mini" id="pRange"></div></div>
+</div>
+<div class="panel"><div class="wrapline"><h2>本月盈亏明细</h2><span class="mini" id="pN"></span></div><div class="ledger" id="pLedger"></div></div>
+<div class="notice">日历、趋势与累计盈亏只统计手动记录。未填期初市值且没有持仓的产品只记盈亏，不影响总资产。已有持仓按每日盈亏更新，手动市值以当日收盘为准，已包含当日涨跌。申购、赎回单独登记。</div>
+<details class="tray legacy"><summary>持仓与产品管理 · 成本、市值、卖出收益</summary>  <div class="cards" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card"><div class="label">持仓市值</div><div class="value cyan" id="ivMv">¥0.00</div><div class="muted">MARKET VALUE</div></div>
+    <div class="card"><div class="label">持仓成本</div><div class="value" id="ivCost">¥0.00</div><div class="muted">COST BASIS</div></div>
+    <div class="card"><div class="label">浮动盈亏</div><div class="value green" id="ivFloat">¥0.00</div><div class="muted">UNREALIZED P/L</div></div>
+    <div class="card"><div class="label">持仓总盈亏</div><div class="value green" id="ivTotal">¥0.00</div><div class="muted">REALIZED + FLOATING</div></div>
+  </div>  <div class="panel" style="margin-top:14px"><h2>产品持仓 <span>HOLDINGS</span></h2><div id="ivHoldingTable" class="empty">还没有投资产品</div></div></details>
+<details class="tray legacy"><summary>交易与定投 · 买入、卖出、校准市值、投资流水</summary>  <div class="two" style="margin-top:14px">
+    <div class="panel"><h2>申购 <span>BUY</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>产品</label><select id="ibProduct"></select></div>
+        <div class="field"><label>日期</label><input id="ibDate" type="date"></div>
+        <div class="field"><label>申购金额（元）</label><input id="ibAmount" type="number" min="0" step=".01"></div>
+        <div class="field"><label>手续费（元）</label><input id="ibFee" type="number" min="0" step=".01" value="0"></div>
+        <div class="field hidden" id="ibShareWrap"><label>买入份额</label><input id="ibShares" type="number" min="0" step=".0001"></div>
+        <div class="field"><label>扣款账户 *</label><select id="ibAccount"></select></div>
+        <div class="field" style="grid-column:1/-1"><label>备注</label><input id="ibNote" placeholder="可选"></div>
+      </div>
+      <div class="actions"><button class="primary" id="doInvestBuyBtn">确认申购</button><span class="mini" id="ibHint"></span></div>
+    </div>
+    <div class="panel"><h2>赎回 <span>SELL</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>产品</label><select id="isProduct"></select></div>
+        <div class="field"><label>日期</label><input id="isDate" type="date"></div>
+        <div class="field"><label>赎回金额（元，费前）</label><input id="isAmount" type="number" min="0" step=".01"></div>
+        <div class="field"><label>赎回费（元）</label><input id="isFee" type="number" min="0" step=".01" value="0"></div>
+        <div class="field hidden" id="isShareWrap"><label>卖出份额</label><input id="isShares" type="number" min="0" step=".0001"></div>
+        <div class="field"><label>本次赎回成本（元）*<br><span class="mini">按比例预填，可手动改</span></label><input id="isCost" type="number" min="0" step=".01"></div>
+        <div class="field"><label>到账账户 *</label><select id="isAccount"></select></div>
+        <div class="field"><label>备注</label><input id="isNote" placeholder="可选"></div>
+      </div>
+      <div class="actions"><button class="primary" id="doInvestSellBtn">确认赎回</button><span class="mini" id="isHint"></span></div>
+    </div>
+  </div>
+  <div class="two" style="margin-top:14px">
+    <div class="panel"><h2>更新市值 <span>VALUATION</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>产品</label><select id="ivProduct"></select></div>
+        <div class="field"><label>日期</label><input id="ivDate" type="date"></div>
+        <div class="field"><label>当前市值（元）</label><input id="ivMvInput" type="number" min="0" step=".01"></div>
+        <div class="field"><label>当前份额（按份额产品填）</label><input id="ivShares" type="number" min="0" step=".0001"></div>
+      </div>
+      <div class="actions"><button class="primary" id="doInvestValuationBtn">保存市值</button><span class="mini">同日覆盖，当日盈亏不再重复计入市值</span></div>
+    </div>
+    <div class="panel"><h2>定投计划 <span>PLANS</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>产品</label><select id="iplProduct"></select></div>
+        <div class="field"><label>每期金额（元）</label><input id="iplAmount" type="number" min="0" step=".01"></div>
+        <div class="field"><label>频率</label><select id="iplFreq"><option>每月</option><option>每周</option></select></div>
+        <div class="field"><label>每月几号 / 周几</label><input id="iplDay" type="number" min="1" max="31" placeholder="例如 15"></div>
+        <div class="field"><label>首次执行日</label><input id="iplStart" type="date"></div>
+        <div class="field"><label>扣款账户</label><select id="iplAccount"></select></div>
+      </div>
+      <div class="actions"><button class="primary" id="addInvestPlanBtn">添加定投计划</button></div>
+      <div id="ivPlanTable" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:14px"><h2>投资流水 <span>INVEST LOG</span></h2><div id="ivTxnTable" class="empty">暂无投资流水</div></div></details>
+</section>
+
+<!-- 预算管理 -->
+<section id="budget" class="tabscreen">
+  <div class="notice">设置每月的分类预算额度。在总览页会显示本月预算执行进度。</div>
+  <div class="two">
+    <div class="panel"><h2>设置预算 <span>SET BUDGET</span></h2>
+      <div class="formgrid">
+        <div class="field"><label>月份</label><input id="bMonth" type="month"></div>
+        <div class="field"><label>分类</label><select id="bCategory">
+          <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
+        </select></div>
+        <div class="field"><label>预算金额（元）</label><input id="bAmount" type="number" min="0" step=".01"></div>
+      </div>
+      <div class="actions"><button class="primary" id="saveBudget">保存预算</button></div>
+    </div>
+    <div class="panel"><h2>预算明细 <span>BUDGET LIST</span></h2><div id="budgetTable"></div></div>
+  </div>
+</section>
+
+<!-- 导入 -->
+<section id="import" class="tabscreen">
+  <div class="notice">数据只保存在当前浏览器。建议定期在「数据备份」导出 JSON。</div>
+  <div class="two">
+    <div class="panel"><h2>导入 CSV 账单 <span>CSV IMPORT</span></h2>
+      <p class="muted">字段顺序：日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名</p>
+      <div class="mini" style="margin-bottom:10px">普通收支、退款与双账户转账按账户名匹配。无编号的相同记录会去重。借款、挂账和还款请通过 JSON 恢复。</div><div id="csvResult" class="notice" role="status"></div><input id="csvFile" type="file" accept=".csv,text/csv">
+      <div class="actions"><button class="primary" id="importCsv">解析并导入 CSV</button><button id="downloadTemplate">下载 CSV 模板</button></div>
+    </div>
+    <div class="panel"><h2>Excel / 原始账单转换说明</h2>
+      <p class="muted">系统暂不支持直接解析 XLSX 文件。请先从微信支付、支付宝或银行导出账单。</p>
+      <p class="muted">如果下载的是 Excel 格式，请在 Excel 或 WPS 中点击「文件 -> 另存为」，将格式选为 <b>CSV (逗号分隔)</b>，然后再用左侧功能导入。</p>
+      <p class="muted">导入后请检查退款、转账、重复记录和收支方向。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 分析 -->
+<section id="analysis" class="tabscreen">
+  <div class="grid">
+    <div class="panel"><h2>按商家消费排行 <span>MERCHANT RANKING</span></h2><div id="merchants" class="empty">暂无数据</div></div>
+    <div class="panel"><h2>月度支出趋势 <span>MONTHLY TREND</span></h2><canvas id="trend"></canvas></div>
+    <div class="panel"><h2>商品购买频率 <span>FREQUENCY</span></h2><div id="frequency" class="empty">暂无数据</div></div>
+    <div class="panel"><h2>未来月支出参考 <span>FORECAST</span></h2><div id="forecast" class="empty">至少有3个完整月份数据后显示预测</div></div>
+  </div>
+</section>
+
+<!-- 报表 -->
+<section id="reports" class="tabscreen">
+  <div class="panel">
+    <h2>期间现金流汇总 <span>CASH FLOW · 月 / 季 / 年</span></h2>
+    <div class="actions" style="margin-bottom:12px">
+      <button class="primary" data-act="reportGran" data-id="month">按月</button>
+      <button data-act="reportGran" data-id="quarter">按季</button>
+      <button data-act="reportGran" data-id="year">按年</button>
+      <span class="mini" style="margin-left:4px">现金流按实际收付计算，包含借款、还款和投资进出，排除内部转账与余额校准。挂账消费在还款时产生现金流。</span>
+    </div>
+    <div id="reportSummary" class="credit-summary" style="margin-bottom:12px"></div>
+    <canvas id="reportChart"></canvas>
+    <div id="reportTable" style="margin-top:12px"></div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h2>利润表（会计制） <span>INCOME STATEMENT</span></h2>
+    <div class="mini" style="margin-bottom:10px">口径：借款不算收入、还款本金不算支出、利息计入费用；净结余 ≈ 你的「真赚 / 真花」。</div>
+    <div id="incomeStatement"></div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="panel">
+      <h2>资产负债表 · 当前快照 <span>BALANCE SHEET</span></h2>
+      <div id="bsSnapshot"></div>
+    </div>
+    <div class="panel">
+      <h2>资产负债逐期变化 <span>TREND</span></h2>
+      <div id="bsTrend"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h2>期间分类明细 <span>CATEGORY DETAIL</span></h2>
+    <div class="field" style="max-width:320px;margin-bottom:12px"><label>选择期间</label><select id="detailPeriod"></select></div>
+    <div class="two">
+      <div><div class="mini" style="margin:0 0 8px">支出构成</div><div id="detailExpense"></div></div>
+      <div><div class="mini" style="margin:0 0 8px">收入构成</div><div id="detailIncome"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 备份 -->
+<section id="backup" class="tabscreen">
+ <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
+ <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
+ <div class="notice">V5.0 沿用 V4 账本，与更早版本分别保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
+  <div class="two">
+    <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
+      <p class="muted">JSON 包含账户、交易、资产、负债、预算、投资等全部数据。</p>
+      <button class="primary" id="exportJson">下载完整备份 JSON</button>
+      <div class="actions"><button id="exportCsv">导出交易明细 CSV</button></div>
+    </div>
+    <div class="panel"><h2>恢复备份 <span>RESTORE</span></h2>
+      <p class="muted">选择之前导出的 JSON，将覆盖当前浏览器数据。</p>
+      <input type="file" id="restoreFile" accept=".json">
+      <div class="actions"><button id="restoreJson">恢复数据</button><button class="danger" id="clearData">清空全部本地数据</button></div>
+    </div>
+  </div>
+</section>
+
+<footer>FINANCE OS · LOCAL FIRST · IndexedDB 引擎 · 请定期备份</footer>
+</main>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<div id="creditRepayModal" class="modal-mask hidden" role="dialog" aria-modal="true" aria-labelledby="crTitle">
+  <div class="modal">
+    <h3 id="crTitle">确认信用挂账还款</h3>
+    <div id="crSummary" class="notice"></div>
+    <div class="formgrid">
+      <div class="field"><label>还款负债</label><input id="crLiability" readonly></div>
+      <div class="field"><label>还款日期</label><input id="crDate" type="date"></div>
+      <div class="field"><label>扣款账户</label><select id="crAccount"></select></div>
+      <div class="field"><label>还款金额（元，可部分还款）</label><input id="crAmount" type="number" min="0" step=".01" inputmode="decimal"></div>
+    </div>
+    <div class="actions">
+      <button id="crCancel">取消</button>
+      <button class="primary" id="crConfirm">确认还款</button>
+    </div>
+  </div>
+</div>
+
+</div>
+<script defer src="js/state.js"></script>
+<script defer src="js/utils.js"></script>
+<script defer src="js/models.js"></script>
+<script defer src="js/database.js"></script>
+<script defer src="js/ledger.js"></script>
+<script defer src="js/charts.js"></script>
+<script defer src="js/dashboard.js"></script>
+<script defer src="js/transactions.js"></script>
+<script defer src="js/accounts.js"></script>
+<script defer src="js/assets.js"></script>
+<script defer src="js/liabilities.js"></script>
+<script defer src="js/credit.js"></script>
+<script defer src="js/budget.js"></script>
+<script defer src="js/reports.js"></script>
+<script defer src="js/investment.js"></script>
+<script defer src="js/backup.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Local data and exports
+*.json
+*.csv
+*.xlsx
+*.xls
+*.db
+*.sqlite*
+*.zip
+backups/
+data/
+.env*
+# Generated files
+dist/
+node_modules/
+.DS_Store
+Thumbs.db
