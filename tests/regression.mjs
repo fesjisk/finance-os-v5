@@ -166,6 +166,106 @@ async function run(entry) {
   renderNow();
   assert.equal($('assetCard').textContent,'¥****');
   assert.equal(F.database.writeFailed,false, $("v4status").textContent);
+  // 账本核对：全为虚构样本，不访问真实账本。
+  F.state.privacyMode=false;
+  nav.dataset.tab='backup';
+  const {commitRepair,planRepair,renderReview}=F.backup;
+  const sample=()=>({
+    accounts:[{id:'bank',name:'测试账户',initialBalance:1000}],
+    liabilities:[{id:'card',name:'卡片 A',type:'信用卡',principal:0,remaining:75}],
+    transactions:[
+      {id:'bill',date:'2026-05-01',type:'支出',amount:25,item:'日用品',creditLiabilityId:'card',creditStatus:'pending'},
+      {id:'lost',date:'2026-05-02',type:'支出',amount:10,item:'还款：卡片 A',accountId:'bank'}
+    ]
+  });
+  async function fixture(book){
+    processLoadedData(book);
+    await F.database.writeBook(F.state.db);
+    await flush();
+    renderNow();
+  }
+  await fixture(sample());
+  assert.equal(renderReview().length,2);
+  assert.match($('checks4').innerHTML,/预览余额修正/);
+  assert.match($('checks4').innerHTML,/重新关联还款/);
+  const originalBook=JSON.stringify(F.state.db);
+  assert.equal(planRepair('balance','card').next.liabilities[0].remaining,25);
+  assert.equal(JSON.stringify(F.state.db),originalBook);
+  ctx.confirm=()=>false;
+  assert.equal(await commitRepair('balance','card'),false);
+  assert.equal(totalDebt(),75);
+  ctx.confirm=()=>true;
+  assert(await commitRepair('balance','card'));
+  assert.equal(totalDebt(),25);
+  assert.equal(F.ledger.totalAccountBalance(),990);
+  assert.equal(saved.get(F.database.KEY).liabilities[0].remaining,25);
+  await F.database.load();
+  renderNow();
+  assert.match($('checks4').innerHTML,/撤销上次修复/);
+  assert(await commitRepair('undo'));
+  assert.equal(totalDebt(),75);
+  await assert.rejects(commitRepair('undo'),/其他变化/);
+  await commitRepair('balance','card');
+  assert.throws(()=>planRepair('link','lost','new:card'),/待还挂账/);
+  await commitRepair('link','lost','pay:card');
+  await F.database.load();
+  assert.equal(totalDebt(),15);
+  assert.equal(F.ledger.totalAccountBalance(),990);
+  assert.equal(F.state.db.transactions.length,2);
+  assert.equal(F.state.db.repayments[0].txId,'lost');
+  assert.equal(F.state.db.transactions[0].creditStatus,'partial');
+  assert.equal(F.state.db.transactions[0].creditRepaidAmount,10);
+  assert.equal(renderReview().length,0);
+  assert.throws(()=>planRepair('link','lost','pay:card'),/变化/);
+  await commitRepair('undo');
+  assert.equal(F.state.db.transactions[0].creditStatus,'pending');
+  assert.equal(totalDebt(),25);
+  const future=sample();
+  future.transactions[0].date='2026-05-03';
+  await fixture(future);
+  assert.throws(()=>planRepair('link','lost','pay:card'),/挂账不足/);
+  const dupe=sample();
+  dupe.transactions.push({...dupe.transactions[1],id:'also'});
+  await fixture(dupe);
+  assert.match($('checks4').innerHTML,/疑似重复扣款/);
+  await commitRepair('remove','lost');
+  assert.equal(F.ledger.totalAccountBalance(),990);
+  assert.equal(totalDebt(),75);
+  assert.throws(()=>planRepair('remove','also'),/重复扣款/);
+  await commitRepair('undo');
+  assert.equal(F.ledger.totalAccountBalance(),980);
+  const old=sample();
+  old.transactions.shift();
+  Object.assign(old.liabilities[0],{principal:85,remaining:75});
+  old.repayments=[{id:'paid',liabilityId:'card',accountId:'bank',date:'2026-05-02',amount:10,principal:10,interest:0,txId:'gone'}];
+  await fixture(old);
+  assert.throws(()=>planRepair('link','lost','new:card'),/补关联/);
+  await commitRepair('link','lost','old:paid');
+  assert.equal(totalDebt(),75);
+  assert.equal(F.state.db.repayments.length,1);
+  assert.equal(F.ledger.totalAccountBalance(),990);
+  assert.equal(renderReview().length,0);
+  old.repayments=[];old.liabilities[0].remaining=85;
+  await fixture(old);
+  await commitRepair('link','lost','new:card','8');
+  assert.equal(totalDebt(),77);
+  assert.equal(F.ledger.totalAccountBalance(),990);
+  assert.equal(F.state.db.repayments[0].interest,2);
+  assert.equal(F.state.db.transactions[0].amount,2);
+  assert.equal(renderReview().length,0);
+  await F.database.writeBook(F.state.db);
+  await assert.rejects(commitRepair('undo'),/其他变化/);
+  const invalid=sample();
+  invalid.liabilities[0].principal=0;
+  invalid.repayments=[{id:'paid',liabilityId:'card',accountId:'bank',date:'2026-05-02',amount:10,principal:10,interest:0,txId:'lost'}];
+  await fixture(invalid);
+  assert.throws(()=>planRepair('balance','card'),/未还挂账/);
+  F.state.privacyMode=true;
+  renderNow();
+  assert(!$('checks4').innerHTML.includes('预览余额修正'));
+  await assert.rejects(commitRepair('balance','card'),/显示金额/);
+  F.state.privacyMode=false;
+  console.log(entry,'核对、预览、撤销、重复、还款关联及余额保护通过');
   // 另一窗口写入后，当前窗口不得覆盖更新后的存储。
   const newer = saved.get(F.database.KEY);
   newer._rev += 1;
