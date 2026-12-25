@@ -18,10 +18,11 @@ function updateCreditNavBadge(){
   badge.classList.toggle('hidden',count<=0);
 }
 function renderNow(){
- let warnings=F.backup.auditLedger(),note=$('auditNote');
+ let enhanced=currentTab()==="backup"&&F.backup.renderReview;
+ let warnings=enhanced?F.backup.renderReview():F.backup.auditLedger(),note=$('auditNote');
  note.hidden=!warnings.length;
- note.innerHTML=warnings.length?'<b>有 '+warnings.length+' 项旧账需要核对</b>　<button data-act="checkLedger">查看记录</button>':'';
- $('checks4').innerHTML=warnings.length?warnings.map(w=>'<p class="amber">'+esc(w)+'</p>').join(''):'<span class="green">未发现缺失的还款流水、账户引用或欠款差额。</span>';
+ note.innerHTML=warnings.length?'<b>有 '+warnings.length+' 项记录需要核对</b>　<button data-act="checkLedger">查看记录</button>':'';
+ if(!F.backup.renderReview)$('checks4').innerHTML=warnings.length?warnings.map(w=>'<p class="amber">'+esc(w)+'</p>').join(''):'<span class="green">未发现缺失的还款流水、账户引用或欠款差额。</span>';
  
   var ts=F.ledger.monthTx();
   var ex=ts.filter(function(t){return t.type==='支出'});
