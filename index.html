@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.2 · 个人账本</title>
+<title>FINANCE OS 5.3 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
 .customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
@@ -20,6 +20,12 @@
 #customPending{margin:8px 0}
 #customList .customBox{border-left:3px solid #55c7e8}
 @media(max-width:760px){.customMetrics{grid-template-columns:1fr 1fr;gap:6px}.customMetrics b{font-size:15px}.customBox{padding:10px}.customMetrics>div{padding:8px}}
+.txClock{display:flex;gap:6px;align-items:stretch}
+.txClock input{font-variant-numeric:tabular-nums;min-width:0}
+.txClock button{flex:none;padding:6px 12px}
+#tTimeHint{margin-top:5px;line-height:1.45}
+.txStamp{font-variant-numeric:tabular-nums;white-space:nowrap}
+.txStamp time{display:block;color:#89d9fc;font-size:12px;margin-top:3px}
 </style>
 </head>
 <body><div id="finRoot">
@@ -32,11 +38,11 @@
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。V5.2 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。V5.3 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.2</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.3</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
   </div>
@@ -89,7 +95,15 @@
 <section id="transactions" class="tabscreen">
   <div class="panel"><h2 id="txFormTitle">新增交易 <span>MANUAL ENTRY</span></h2>
     <div class="formgrid">
-      <div class="field"><label>日期</label><input id="tDate" type="date"></div>
+      <div class="field"><label for="tDate">日期</label><input id="tDate" type="date"></div>
+      <div class="field">
+        <label for="tTime">时间（时:分:秒）</label>
+        <div class="txClock">
+          <input id="tTime" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM:SS" aria-describedby="tTimeHint">
+          <button type="button" id="tTimeNow" title="填入当前本地时间">现在</button>
+        </div>
+        <div id="tTimeHint" class="mini">可输入 6 位数字，如 143025。留空只记日期。</div>
+      </div>
       <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
       <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
         <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>内部账户划转</option><option>其他</option>
@@ -424,7 +438,7 @@
   <div class="notice">数据只保存在当前浏览器。建议定期在「数据备份」导出 JSON。</div>
   <div class="two">
     <div class="panel"><h2>导入 CSV 账单 <span>CSV IMPORT</span></h2>
-      <p class="muted">字段顺序：日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名</p>
+      <p class="muted">日期可带时间，例如 2026-01-01 14:30:25。<br>字段顺序：日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名</p>
       <div class="mini" style="margin-bottom:10px">普通收支、退款与双账户转账按账户名匹配。无编号的相同记录会去重。借款、挂账和还款请通过 JSON 恢复。</div><div id="csvResult" class="notice" role="status"></div><input id="csvFile" type="file" accept=".csv,text/csv">
       <div class="actions"><button class="primary" id="importCsv">解析并导入 CSV</button><button id="downloadTemplate">下载 CSV 模板</button></div>
     </div>
@@ -492,7 +506,7 @@
 <section id="backup" class="tabscreen">
  <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
  <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
- <div class="notice">V5.2 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="notice">V5.3 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
@@ -533,12 +547,12 @@
 </div>
 <script defer src="js/state.js"></script>
 <script defer src="js/utils.js"></script>
-<script defer src="js/models-52.js"></script>
-<script defer src="js/database-52.js"></script>
-<script defer src="js/ledger.js"></script>
+<script defer src="js/models-53.js"></script>
+<script defer src="js/database-53.js"></script>
+<script defer src="js/ledger-53.js"></script>
 <script defer src="js/charts.js"></script>
 <script defer src="js/dashboard.js"></script>
-<script defer src="js/transactions-52.js"></script>
+<script defer src="js/transactions-53.js"></script>
 <script defer src="js/accounts.js"></script>
 <script defer src="js/assets.js"></script>
 <script defer src="js/liabilities-52.js"></script>
@@ -546,8 +560,8 @@
 <script defer src="js/budget.js"></script>
 <script defer src="js/reports.js"></script>
 <script defer src="js/investment.js"></script>
-<script defer src="js/backup-52.js"></script>
-<script defer src="js/app-52.js"></script>
+<script defer src="js/backup-53.js"></script>
+<script defer src="js/app-53.js"></script>
 <script defer src="js/main.js"></script>
 </body>
 </html>
