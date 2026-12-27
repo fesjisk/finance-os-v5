@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.3 · 个人账本</title>
+<title>FINANCE OS 5.4 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
 .customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
@@ -20,10 +20,10 @@
 #customPending{margin:8px 0}
 #customList .customBox{border-left:3px solid #55c7e8}
 @media(max-width:760px){.customMetrics{grid-template-columns:1fr 1fr;gap:6px}.customMetrics b{font-size:15px}.customBox{padding:10px}.customMetrics>div{padding:8px}}
-.txClock{display:flex;gap:6px;align-items:stretch}
-.txClock input{font-variant-numeric:tabular-nums;min-width:0}
-.txClock button{flex:none;padding:6px 12px}
-#tTimeHint{margin-top:5px;line-height:1.45}
+#tDate{min-width:0;max-width:100%;font-variant-numeric:tabular-nums;color-scheme:dark}
+#tDate:focus{border-color:#55c7e8}
+#transactions .formgrid>.txDateField{min-width:0}
+@media(min-width:561px) and (max-width:760px){#transactions .txDateField{grid-column:1/-1}}
 .txStamp{font-variant-numeric:tabular-nums;white-space:nowrap}
 .txStamp time{display:block;color:#89d9fc;font-size:12px;margin-top:3px}
 </style>
@@ -38,11 +38,11 @@
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。V5.3 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。V5.4 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.3</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.4</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
   </div>
@@ -95,14 +95,9 @@
 <section id="transactions" class="tabscreen">
   <div class="panel"><h2 id="txFormTitle">新增交易 <span>MANUAL ENTRY</span></h2>
     <div class="formgrid">
-      <div class="field"><label for="tDate">日期</label><input id="tDate" type="date"></div>
-      <div class="field">
-        <label for="tTime">时间（时:分:秒）</label>
-        <div class="txClock">
-          <input id="tTime" type="text" inputmode="numeric" autocomplete="off" placeholder="HH:MM:SS" aria-describedby="tTimeHint">
-          <button type="button" id="tTimeNow" title="填入当前本地时间">现在</button>
-        </div>
-        <div id="tTimeHint" class="mini">可输入 6 位数字，如 143025。留空只记日期。</div>
+      <div class="field txDateField">
+        <label for="tDate">交易日期（含时分秒）</label>
+        <input id="tDate" type="datetime-local" step="1" autocomplete="off" placeholder="年-月-日 时:分:秒" required>
       </div>
       <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
       <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
@@ -506,7 +501,7 @@
 <section id="backup" class="tabscreen">
  <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
  <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
- <div class="notice">V5.3 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="notice">V5.4 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
@@ -548,11 +543,11 @@
 <script defer src="js/state.js"></script>
 <script defer src="js/utils.js"></script>
 <script defer src="js/models-53.js"></script>
-<script defer src="js/database-53.js"></script>
+<script defer src="js/database-54.js"></script>
 <script defer src="js/ledger-53.js"></script>
 <script defer src="js/charts.js"></script>
 <script defer src="js/dashboard.js"></script>
-<script defer src="js/transactions-53.js"></script>
+<script defer src="js/transactions-54.js"></script>
 <script defer src="js/accounts.js"></script>
 <script defer src="js/assets.js"></script>
 <script defer src="js/liabilities-52.js"></script>
@@ -560,8 +555,8 @@
 <script defer src="js/budget.js"></script>
 <script defer src="js/reports.js"></script>
 <script defer src="js/investment.js"></script>
-<script defer src="js/backup-53.js"></script>
-<script defer src="js/app-53.js"></script>
-<script defer src="js/main.js"></script>
+<script defer src="js/backup-54.js"></script>
+<script defer src="js/app-54.js"></script>
+<script defer src="js/main-54.js"></script>
 </body>
 </html>
