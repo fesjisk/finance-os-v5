@@ -3,8 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.0 · 个人账本</title>
+<title>FINANCE OS 5.2 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
+<style>
+.customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
+.customTitle{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:16px}
+.customTitle .tag{font-size:12px}
+.customMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+.customMetrics>div{padding:11px;border:1px solid #233b52;border-radius:9px;background:#0a1828;overflow-wrap:anywhere}
+.customMetrics span{display:block;font-size:12px;color:#a2b8cf}
+.customMetrics b{font-size:18px;font-variant-numeric:tabular-nums}
+#customSetup,#customPayment{grid-column:1/-1;margin:0}
+#customSetup input,#customPayment select{max-width:360px;margin:5px 0}
+#customQuote,#customInitial{color:#67d7ff;font-size:14px;font-weight:600;margin-top:6px}
+#customStart{font-size:12px;margin-bottom:12px}
+#customPending{margin:8px 0}
+#customList .customBox{border-left:3px solid #55c7e8}
+@media(max-width:760px){.customMetrics{grid-template-columns:1fr 1fr;gap:6px}.customMetrics b{font-size:15px}.customBox{padding:10px}.customMetrics>div{padding:8px}}
+</style>
 </head>
 <body><div id="finRoot">
 <header>
@@ -16,11 +32,11 @@
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。V5.0 沿用 V4 账本，与更早版本分别保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。V5.2 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.0</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.2</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
   </div>
@@ -36,6 +52,7 @@
   <div class="card"><div class="label">当前净资产</div><div class="value cyan" id="networth">¥0.00</div><div class="muted">NET WORTH</div></div>
 </div>
 
+<div id="customPending" class="notice" hidden></div>
 <nav>
   <button data-tab="overview">总览</button>
   <button data-tab="transactions">交易明细</button>
@@ -52,6 +69,7 @@
 
 <!-- 总览 -->
 <section id="overview" class="tabscreen">
+  <section id="customHome" class="customBox" hidden></section>
   <div class="grid">
     <div class="panel"><h2>本月预算执行 <span>BUDGET STATUS</span></h2><div id="budgetOverview" class="empty">尚未设置本月预算</div></div>
     <div class="panel"><h2>消费结构 <span>EXPENSE MIX</span></h2><canvas id="pie"></canvas><div id="pieLegend" class="muted"></div></div>
@@ -178,26 +196,43 @@
       <div><div class="label">其中 · 信用挂账待还</div><strong class="value" id="liabCredit"></strong><div class="mini">已包含在总负债中</div></div>
     </div>
     <div class="mini">总负债包含所有未还本金和信用欠款，包括以后月份到期的部分。切换月份或筛选类型不影响总额，未发生的利息不计入。</div>
+    <div id="customTotals" class="customBox" hidden></div>
     <div id="termNotice" class="notice" hidden></div><div id="liabAllRows"></div>
   </div>
+  <div id="customList" hidden></div>
   <div class="grid">
     <div class="panel"><h2>登记负债 <span>LIABILITY ENTRY</span></h2>
+      <button id="customStart" type="button" class="primary">自定义还款 · 只填本金和预计利息</button>
       <div class="formgrid">
         <div class="field"><label>名称 *</label><input id="lName" placeholder="例如：招商信用卡 / 房贷"></div>
         <div class="field"><label>负债类型</label><select id="lType"><option>信用卡</option><option>花呗/白条</option><option>房贷</option><option>车贷</option><option>消费贷</option><option>亲友借款</option><option>其他</option></select></div>
         <div class="field"><label>债权人 / 平台</label><input id="lCreditor" placeholder="招商银行 / 支付宝"></div>
         <div class="field"><label>本金（元）</label><input id="lPrincipal" type="number" min="0" step=".01"></div>
-        <div class="field"><label>全部未还本金 / 欠款（元）</label><input id="lRemaining" type="number" min="0" step=".01" placeholder="请填所有未还期数的合计"></div>
-        <div class="field"><label>年利率（%）</label><input id="lRate" type="number" min="0" step=".01"></div>
-        <div class="field"><label>还款方式</label><select id="lMethod"><option>等额本息</option><option>等额本金</option><option>先息后本</option><option>一次性还</option><option>最低还款</option><option>其他</option></select></div>
-        <div class="field"><label>账单日（1-31）</label><input id="lBillDay" type="number" min="1" max="31"></div>
-        <div class="field"><label>还款日（1-31）<span class="red">*</span></label><input id="lDueDay" type="number" min="1" max="31" placeholder="必填才能进日历"></div>
-        <div class="field"><label>总期数</label><input id="lTotal" type="number" min="0" step="1"></div>
-        <div class="field"><label>已还期数</label><input id="lPaid" type="number" min="0" step="1"></div>
-        <div class="field"><label>每期还款额（元）</label><input id="lMonthly" type="number" min="0" step=".01"></div>
-        <div style="grid-column:1/-1" class="notice"><button id="fillTerms">免息等额分期 · 按剩余期数填入</button> <span id="termHint">有利息或手续费的分期请按账单填写未还本金。</span></div>
+        <div class="field" id="lRemainingWrap"><label>全部未还本金 / 欠款（元）</label><input id="lRemaining" type="number" min="0" step=".01" placeholder="请填所有未还期数的合计"></div>
+        <div class="field" id="lRateWrap"><label>年利率（%）</label><input id="lRate" type="number" min="0" step=".01"></div>
+        <div class="field"><label>还款方式</label><select id="lMethod"><option>等额本息</option><option>自定义还款</option><option>等额本金</option><option>先息后本</option><option>一次性还</option><option>最低还款</option><option>其他</option></select></div>
+        <div class="field" id="lBillWrap"><label>账单日（1-31）</label><input id="lBillDay" type="number" min="1" max="31"></div>
+        <div class="field" id="lDueWrap"><label>还款日（1-31）<span class="red">*</span></label><input id="lDueDay" type="number" min="1" max="31" placeholder="必填才能进日历"></div>
+        <div class="field" id="lTotalWrap"><label>总期数</label><input id="lTotal" type="number" min="0" step="1"></div>
+        <div class="field" id="lPaidWrap"><label>已还期数</label><input id="lPaid" type="number" min="0" step="1"></div>
+        <div class="field" id="lMonthlyWrap"><label>每期还款额（元）</label><input id="lMonthly" type="number" min="0" step=".01"></div>
+        <div id="customSetup" class="customBox" hidden>
+          <label for="lEstimate">预计总利息（元） *</label><br>
+          <input id="lEstimate" type="number" min="0" step=".01" placeholder="例如 1000，免息填 0">
+          <div id="customInitial" role="status"></div>
+          <div class="mini">仅记录实际账单，不生成月供。贷款已还过部分时，可从当前未还本金和剩余利息开始登记。</div>
+        </div>
+        <div id="fixedTip" style="grid-column:1/-1" class="notice"><button id="fillTerms">免息等额分期 · 按剩余期数填入</button> <span id="termHint">有利息或手续费的分期请按账单填写未还本金。</span></div>
+
+
+
+
+
+
+
+
         <div class="field"><label>起始日期</label><input id="lStart" type="date"></div>
-        <div class="field"><label>到期日期</label><input id="lEnd" type="date"></div>
+        <div class="field" id="lEndWrap"><label>到期日期</label><input id="lEnd" type="date"></div>
         <div class="field"><label>还款本金也计入支出</label><select id="lAsExpense"><option>是</option><option>否</option></select></div>
         <div class="field" style="grid-column:span 2"><label>备注</label><input id="lNote" placeholder="可选"></div>
       </div>
@@ -221,7 +256,7 @@
   <div class="grid" style="margin-top:14px">
     <div class="panel"><h2><b id="dueMonthTitle">所选月还款日历</b> <span>DUE THIS MONTH</span></h2><div id="repayCalendar"></div></div>
     <div class="panel"><h2>未来 12 个月还款压力 <span>FORECAST</span></h2>
-      <div class="mini" style="margin-bottom:10px">* 预测基于当前剩余欠款和每期还款额自动推算。如果当前月份已登记过还款，则本月预测为 0，从下个月开始计算。</div>
+      <div class="mini" style="margin-bottom:10px">* 预测基于当前剩余欠款和每期还款额自动推算。自定义还款不设置固定月供，不计入月度预测。</div>
       <div id="debtForecast"></div>
     </div>
   </div>
@@ -229,15 +264,23 @@
     <h2>登记还款 <span>REPAYMENT</span></h2>
     <div class="formgrid">
       <div class="field"><label>负债项目</label><select id="rLiability"></select></div>
+      <div id="customPayment" class="customBox" hidden>
+        <label for="customMode">还款方式</label><br>
+        <select id="customMode"><option value="normal">正常还款</option><option value="partial">部分提前还款</option><option value="close">提前结清</option></select>
+        <div class="mini" id="customExplain"></div>
+        <div id="customQuote" aria-live="polite"></div>
+      </div>
       <div class="field"><label>还款日期</label><input id="rDate" type="date"></div>
-      <div class="field"><label>还款金额（元）</label><input id="rAmount" type="number" min="0" step=".01"></div>
-      <div class="field"><label>其中本金（元，留空等于金额）</label><input id="rPrincipal" type="number" min="0" step=".01"></div>
+      <div class="field"><label id="repayAmountLabel">还款金额（元）</label><input id="rAmount" type="number" min="0" step=".01"></div>
+      <div class="field"><label id="repayPrincipalLabel">其中本金（元，留空等于金额）</label><input id="rPrincipal" type="number" min="0" step=".01"></div>
+
       <div class="field"><label>其中利息（自动）</label><input id="rInterest" type="number" readonly></div>
+      <div id="customRevision" class="field" hidden><label for="customRevised">平台调整后的剩余利息（元）</label><input id="customRevised" type="number" min="0" step=".01" placeholder="选填，已免除填 0"></div>
       <div class="field"><label>付款账户 *</label><select id="rAccount"></select></div>
       <div class="field"><label>备注</label><input id="rNote" placeholder="可选"></div>
     </div>
     <div class="actions">
-      <label class="mini"><input type="checkbox" id="rCountPeriod" checked style="margin-right:6px">计入期数</label>
+      <label id="rCountLabel" class="mini"><input type="checkbox" id="rCountPeriod" checked style="margin-right:6px">计入期数</label>
       <label class="mini" id="rPeriodsWrap">本次还款期数 <input type="number" id="rPeriods" min="1" step="1" value="1" style="width:64px;display:inline-block"></label>
       <label class="mini"><input type="checkbox" id="rAsExpense" style="margin-right:6px">还款本金也计入支出</label>
       <button class="primary" id="addRepay">确认还款</button>
@@ -449,7 +492,7 @@
 <section id="backup" class="tabscreen">
  <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
  <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
- <div class="notice">V5.0 沿用 V4 账本，与更早版本分别保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="notice">V5.2 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
@@ -490,21 +533,21 @@
 </div>
 <script defer src="js/state.js"></script>
 <script defer src="js/utils.js"></script>
-<script defer src="js/models.js"></script>
-<script defer src="js/database.js"></script>
+<script defer src="js/models-52.js"></script>
+<script defer src="js/database-52.js"></script>
 <script defer src="js/ledger.js"></script>
 <script defer src="js/charts.js"></script>
 <script defer src="js/dashboard.js"></script>
-<script defer src="js/transactions.js"></script>
+<script defer src="js/transactions-52.js"></script>
 <script defer src="js/accounts.js"></script>
 <script defer src="js/assets.js"></script>
-<script defer src="js/liabilities.js"></script>
-<script defer src="js/credit.js"></script>
+<script defer src="js/liabilities-52.js"></script>
+<script defer src="js/credit-52.js"></script>
 <script defer src="js/budget.js"></script>
 <script defer src="js/reports.js"></script>
 <script defer src="js/investment.js"></script>
-<script defer src="js/backup.js"></script>
-<script defer src="js/app.js"></script>
+<script defer src="js/backup-52.js"></script>
+<script defer src="js/app-52.js"></script>
 <script defer src="js/main.js"></script>
 </body>
 </html>
