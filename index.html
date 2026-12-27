@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.4 · 个人账本</title>
+<title>FINANCE OS 5.5 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
 .customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
@@ -26,6 +26,31 @@
 @media(min-width:561px) and (max-width:760px){#transactions .txDateField{grid-column:1/-1}}
 .txStamp{font-variant-numeric:tabular-nums;white-space:nowrap}
 .txStamp time{display:block;color:#89d9fc;font-size:12px;margin-top:3px}
+#catManage{margin:0 0 16px;background:#0b192b;border:1px solid #28435e;border-radius:10px}
+#catManage summary,.catBreak summary{cursor:pointer;color:#7ad6ff;padding:10px 13px;font-size:14px;font-weight:600}
+#catManage summary::after{content:"新增、改名或删除";font-size:12px;color:var(--muted);font-weight:400;margin-left:12px}
+.catBody{padding:4px 14px 14px}
+.catBody>.field{max-width:300px;margin-bottom:12px}
+.catBody input{margin:8px 0}
+#catMsg{margin-top:10px;line-height:1.6}
+#catManage button:disabled{opacity:.45;cursor:default}
+.catPanel{margin-bottom:14px}
+.catBreak{border-bottom:1px solid var(--line);padding:4px 0}
+.catBreak summary b{float:right;color:var(--text);font-variant-numeric:tabular-nums}
+.catBreak summary{overflow-wrap:anywhere;text-align:left}
+.catTrack{clear:both;margin-top:7px;height:4px;background:#23364a;border-radius:4px;overflow:hidden}
+.catTrack i{display:block;height:100%;border-radius:inherit}
+.catBreak summary::after{content:"";display:block;clear:both}
+.catLine{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;width:100%;padding:9px 14px 9px 28px;background:transparent;border:0;text-align:left;color:var(--text);font-size:13px}
+.catLine span,.barrow>span{overflow-wrap:anywhere}
+.catLine small{color:var(--muted)}
+button.catLine:hover{background:#193453}
+#transactions .field,#budget .field{min-width:0}
+#budgetOverview .barrow{grid-template-columns:minmax(0,1fr) minmax(38px,1fr) minmax(90px,auto)}
+#budgetOverview .barrow b{overflow-wrap:anywhere}
+#transactions .txFilters{margin-bottom:12px}
+@media(min-width:1120px){#transactions .txFilters{grid-template-columns:1.5fr repeat(5,minmax(0,1fr))}}
+@media(max-width:600px){#catManage .actions{gap:5px}#catManage button{font-size:12px;padding:8px}.catLine{padding-left:15px}}
 </style>
 </head>
 <body><div id="finRoot">
@@ -38,11 +63,11 @@
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。V5.4 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。V5.5 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.4</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.5</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
   </div>
@@ -94,15 +119,31 @@
 <!-- 交易明细 -->
 <section id="transactions" class="tabscreen">
   <div class="panel"><h2 id="txFormTitle">新增交易 <span>MANUAL ENTRY</span></h2>
+    <details id="catManage">
+      <summary>管理分类</summary>
+      <div class="catBody">
+        <div class="field"><label for="catGroup">适用类型</label><select id="catGroup"><option value="expense">支出和退款</option><option value="income">收入</option></select></div>
+        <div class="two">
+          <div class="field"><label for="catParent">一级分类</label><select id="catParent"></select>
+            <input id="catName" maxlength="32" aria-label="一级分类新名称" placeholder="一级名称">
+            <div class="actions"><button id="catAdd" class="primary">新增一级</button><button id="catRename">一级改名</button><button id="catDrop" class="danger">删除一级</button></div>
+          </div>
+          <div class="field"><label for="catChild">所属二级分类</label><select id="catChild"></select>
+            <input id="subName" maxlength="32" aria-label="二级分类新名称" placeholder="二级名称">
+            <div class="actions"><button id="subAdd" class="primary">新增二级</button><button id="subRename">二级改名</button><button id="subDrop" class="danger">删除二级</button></div>
+          </div>
+        </div>
+        <div class="mini" id="catMsg" role="status"></div>
+      </div>
+    </details>
     <div class="formgrid">
       <div class="field txDateField">
         <label for="tDate">交易日期（含时分秒）</label>
         <input id="tDate" type="datetime-local" step="1" autocomplete="off" placeholder="年-月-日 时:分:秒" required>
       </div>
       <div class="field"><label>类型</label><select id="tType"><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
-      <div class="field" id="wrapCategory"><label>一级分类</label><select id="tCategory">
-        <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>工资收入</option><option>内部账户划转</option><option>其他</option>
-      </select></div>
+      <div class="field" id="wrapCategory"><label for="tCategory">一级分类</label><select id="tCategory"></select></div>
+      <div class="field" id="wrapSub"><label for="tSub">二级分类（选填）</label><select id="tSub"></select></div>
       <div class="field" id="wrapItem"><label id="tItemLabel">商品 / 服务</label><input id="tItem" placeholder="例如：洗衣液 1kg / 午餐"></div>
       <div class="field" id="wrapMerchant"><label id="tMerchantLabel">商家 / 平台</label><input id="tMerchant" placeholder="淘宝、便利店、公司"></div>
       <div class="field"><label>金额（元）</label><input id="tAmount" type="number" min="0" step=".01" placeholder="0.00"></div>
@@ -130,13 +171,12 @@
     </div>
   </div>
   <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span></h2>
-    <div class="formgrid" style="grid-template-columns:2fr 1fr 1fr 1fr 1fr">
-      <div class="field"><label>搜索商品 / 商家</label><input id="searchTx" placeholder="输入关键词"></div>
-      <div class="field"><label>分类筛选</label><select id="filterCat">
-        <option>全部</option><option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>内部账户划转</option><option>其他</option>
-      </select></div>
+    <div class="formgrid txFilters">
+      <div class="field"><label for="searchTx">搜索商品、商家或分类</label><input id="searchTx" placeholder="输入关键词"></div>
+      <div class="field"><label for="filterCat">一级筛选</label><select id="filterCat"></select></div>
+      <div class="field"><label for="filterSub">二级筛选</label><select id="filterSub"></select></div>
       <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
-      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
+      <div class="field"><label>类型</label><select id="filterType"><option>全部</option><option>支出和退款</option><option>支出</option><option>收入</option><option>借款</option><option>转账</option><option>退款</option></select></div>
       <div class="field"><label>月份</label><input id="filterMonth" type="month"></div>
     </div>
     <div id="txFilterHint" class="notice hidden" style="margin-bottom:10px"></div>
@@ -412,14 +452,13 @@
 
 <!-- 预算管理 -->
 <section id="budget" class="tabscreen">
-  <div class="notice">设置每月的分类预算额度。在总览页会显示本月预算执行进度。</div>
+  <div class="notice">一级预算覆盖该类全部净支出，二级预算用于单独跟踪。两者同时设置时，报表只合计一级预算。</div>
   <div class="two">
     <div class="panel"><h2>设置预算 <span>SET BUDGET</span></h2>
       <div class="formgrid">
         <div class="field"><label>月份</label><input id="bMonth" type="month"></div>
-        <div class="field"><label>分类</label><select id="bCategory">
-          <option>餐饮食品</option><option>居住生活</option><option>交通出行</option><option>购物消费</option><option>通讯数码</option><option>娱乐休闲</option><option>游戏充值</option><option>教育成长</option><option>医疗健康</option><option>人情往来</option><option>金融支出</option><option>花呗还款</option><option>信用卡还款</option><option>其他</option>
-        </select></div>
+        <div class="field"><label for="bCategory">一级分类</label><select id="bCategory"></select></div>
+        <div class="field"><label for="bSub">二级分类（选填）</label><select id="bSub"></select></div>
         <div class="field"><label>预算金额（元）</label><input id="bAmount" type="number" min="0" step=".01"></div>
       </div>
       <div class="actions"><button class="primary" id="saveBudget">保存预算</button></div>
@@ -433,7 +472,7 @@
   <div class="notice">数据只保存在当前浏览器。建议定期在「数据备份」导出 JSON。</div>
   <div class="two">
     <div class="panel"><h2>导入 CSV 账单 <span>CSV IMPORT</span></h2>
-      <p class="muted">日期可带时间，例如 2026-01-01 14:30:25。<br>字段顺序：日期,收支类型,分类,商品/服务,商家,金额,数量,支付方式,必要性,账户名</p>
+      <p class="muted">日期可带时间，例如 2026-01-01 14:30:25。<br>按模板填写，二级分类可留空。仍支持原有单层分类的 CSV 文件。</p>
       <div class="mini" style="margin-bottom:10px">普通收支、退款与双账户转账按账户名匹配。无编号的相同记录会去重。借款、挂账和还款请通过 JSON 恢复。</div><div id="csvResult" class="notice" role="status"></div><input id="csvFile" type="file" accept=".csv,text/csv">
       <div class="actions"><button class="primary" id="importCsv">解析并导入 CSV</button><button id="downloadTemplate">下载 CSV 模板</button></div>
     </div>
@@ -447,6 +486,10 @@
 
 <!-- 分析 -->
 <section id="analysis" class="tabscreen">
+  <div class="panel catPanel"><h2>本月消费细分 <span>BY CATEGORY</span></h2>
+    <div class="mini">展开一级分类，查看扣除退款后的金额及占比。点击二级分类查看交易。</div>
+    <div id="analysisCats"></div>
+  </div>
   <div class="grid">
     <div class="panel"><h2>按商家消费排行 <span>MERCHANT RANKING</span></h2><div id="merchants" class="empty">暂无数据</div></div>
     <div class="panel"><h2>月度支出趋势 <span>MONTHLY TREND</span></h2><canvas id="trend"></canvas></div>
@@ -491,7 +534,7 @@
     <h2>期间分类明细 <span>CATEGORY DETAIL</span></h2>
     <div class="field" style="max-width:320px;margin-bottom:12px"><label>选择期间</label><select id="detailPeriod"></select></div>
     <div class="two">
-      <div><div class="mini" style="margin:0 0 8px">支出构成</div><div id="detailExpense"></div></div>
+      <div><div class="mini" style="margin:0 0 8px">净支出构成 · 展开查看二级分类</div><div id="detailExpense"></div></div>
       <div><div class="mini" style="margin:0 0 8px">收入构成</div><div id="detailIncome"></div></div>
     </div>
   </div>
@@ -501,11 +544,11 @@
 <section id="backup" class="tabscreen">
  <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
  <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
- <div class="notice">V5.4 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="notice">V5.5 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
-      <p class="muted">JSON 包含账户、交易、资产、负债、预算、投资等全部数据。</p>
+      <p class="muted">JSON 包含自定义分类、账户、交易、资产、负债、预算和投资。</p>
       <button class="primary" id="exportJson">下载完整备份 JSON</button>
       <div class="actions"><button id="exportCsv">导出交易明细 CSV</button></div>
     </div>
@@ -542,21 +585,21 @@
 </div>
 <script defer src="js/state.js"></script>
 <script defer src="js/utils.js"></script>
-<script defer src="js/models-53.js"></script>
-<script defer src="js/database-54.js"></script>
+<script defer src="js/models-55.js"></script>
+<script defer src="js/database-55.js"></script>
 <script defer src="js/ledger-53.js"></script>
 <script defer src="js/charts.js"></script>
-<script defer src="js/dashboard.js"></script>
-<script defer src="js/transactions-54.js"></script>
+<script defer src="js/dashboard-55.js"></script>
+<script defer src="js/transactions-55.js"></script>
 <script defer src="js/accounts.js"></script>
 <script defer src="js/assets.js"></script>
-<script defer src="js/liabilities-52.js"></script>
-<script defer src="js/credit-52.js"></script>
-<script defer src="js/budget.js"></script>
-<script defer src="js/reports.js"></script>
+<script defer src="js/liabilities-55.js"></script>
+<script defer src="js/credit-55.js"></script>
+<script defer src="js/budget-55.js"></script>
+<script defer src="js/reports-55.js"></script>
 <script defer src="js/investment.js"></script>
-<script defer src="js/backup-54.js"></script>
-<script defer src="js/app-54.js"></script>
+<script defer src="js/backup-55.js"></script>
+<script defer src="js/app-55.js"></script>
 <script defer src="js/main-54.js"></script>
 </body>
 </html>
