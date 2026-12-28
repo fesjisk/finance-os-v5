@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.6 · 个人账本</title>
+<title>FINANCE OS 5.7 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
 .customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
@@ -51,6 +51,29 @@ button.catLine:hover{background:#193453}
 #transactions .txFilters{margin-bottom:12px}
 @media(min-width:1120px){#transactions .txFilters{grid-template-columns:1.5fr repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){#catManage .actions{gap:5px}#catManage button{font-size:12px;padding:8px}.catLine{padding-left:15px}}
+#cardFields{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px}
+#cardFields:not([hidden]){display:grid}
+#accounts [hidden]{display:none!important}
+#accounts .two>*{min-width:0}
+#bankPanel{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.bankRow{display:flex;justify-content:space-between;gap:12px;margin-top:9px}
+.bankRow span{overflow-wrap:anywhere}
+.bankRow b,#traceSummary b{font-variant-numeric:tabular-nums;color:var(--cyan)}
+#tracePanel{scroll-margin-top:92px}
+.traceControls select,.traceControls input{max-width:290px}
+#traceSummary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+#traceSummary div{background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:9px}
+#traceSummary b{display:block;font-size:18px;margin-top:5px;overflow-wrap:anywhere}
+#traceWarn:not(:empty){margin:12px 0}
+#traceRows tr:has(.tag.ok){background:rgba(52,193,221,.09)}
+#traceRows table{min-width:600px}
+#txTable table{min-width:1180px}
+#txTable td:nth-last-child(2),#traceRows td:last-child{background:rgba(72,196,228,.04)}
+#finRoot button.balLink{display:block;margin-left:auto;background:transparent;border:0;padding:4px 0;font:inherit;font-weight:600;color:var(--cyan);white-space:nowrap}
+#finRoot button.balLink.red{color:var(--red)}
+#finRoot button.balLink:hover{text-decoration:underline}
+@media(min-width:1120px){#transactions .txFilters{grid-template-columns:1.4fr 1.3fr repeat(5,minmax(0,1fr))}}
+@media(max-width:680px){#traceSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.traceControls select,.traceControls input{max-width:none}#accounts .formgrid{grid-template-columns:1fr!important}}
 </style>
 </head>
 <body><div id="finRoot">
@@ -63,11 +86,11 @@ button.catLine:hover{background:#193453}
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。V5.6 沿用原首页账本，与 V4.3 独立版分开保存，旧版不会被覆盖。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。可以预览旧账本并复制到网页版 V5.7，原有旧版数据会保留。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.6</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.7</div>
     <h1>个人金融数据驾驶舱</h1>
     <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
   </div>
@@ -173,6 +196,7 @@ button.catLine:hover{background:#193453}
   <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span></h2>
     <div class="formgrid txFilters">
       <div class="field"><label for="searchTx">搜索商品、商家或分类</label><input id="searchTx" placeholder="输入关键词"></div>
+      <div class="field"><label for="filterAccount">账户 / 银行卡</label><select id="filterAccount"></select></div>
       <div class="field"><label for="filterCat">一级筛选</label><select id="filterCat"></select></div>
       <div class="field"><label for="filterSub">二级筛选</label><select id="filterSub"></select></div>
       <div class="field"><label>必要性</label><select id="filterNeed"><option>全部</option><option>必要</option><option>非必要</option><option>待判断</option></select></div>
@@ -180,22 +204,27 @@ button.catLine:hover{background:#193453}
       <div class="field"><label>月份</label><input id="filterMonth" type="month"></div>
     </div>
     <div id="txFilterHint" class="notice hidden" style="margin-bottom:10px"></div>
+    <div class="mini" style="margin-bottom:8px">点击交易后余额可查看该账户的全部资金变动。转账分别显示转出卡和转入卡的余额。余额按完整账本计算，不受筛选影响。无时间的交易按当日较早记录计算。</div>
     <div id="txTable"></div>
   </div>
 </section>
 
 <!-- 账户 -->
 <section id="accounts" class="tabscreen">
-  <div class="notice">支持多账户管理。如果某张卡或某个平台不用了，可以点击「停用」。停用不会影响历史数据，只是录入新交易时不再显示。</div>
+  <div class="notice">每张卡单独记账。同一银行请填写相同的银行名称，用尾号或别名区分。已有卡请点「改标识」，避免重复添加余额。停用账户仍计入合计。</div>
   <div class="two">
-    <div class="panel"><h2>新增账户 <span>ACCOUNT</span></h2>
+    <div class="panel"><h2><b id="accFormTitle">新增账户</b> <span>ACCOUNT</span></h2>
       <div class="formgrid" style="grid-template-columns:1fr 1fr">
-        <div class="field"><label>账户名称 *</label><input id="accName" placeholder="例如：招行卡 / 微信零钱"></div>
+        <div class="field"><label for="accName" id="accNameLabel">银行名称 *</label><input id="accName" placeholder="例如：招行卡 / 微信零钱"></div>
         <div class="field"><label>账户类型</label><select id="accType"><option>银行卡</option><option>微信</option><option>支付宝</option><option>现金</option><option>家人保管</option><option>其他</option></select></div>
+        <div id="cardFields">
+          <div class="field"><label for="cardTail">尾号 4 位（选填）</label><input id="cardTail" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="仅填尾号，如 0123"></div>
+          <div class="field"><label for="cardAlias">卡片别名（选填）</label><input id="cardAlias" maxlength="24" placeholder="工资卡、日常卡"></div>
+        </div>
         <div class="field"><label>初始余额生效日</label><input id="accountSince" type="date"></div><div class="field"><label>初始余额（元）</label><input id="accInit" type="number" min="0" step=".01" placeholder="0.00"></div>
         <div class="field"><label>备注</label><input id="accNote" placeholder="可选"></div>
       </div>
-      <div class="actions"><button class="primary" id="addAccount">添加账户</button></div>
+      <div class="actions"><button class="primary" id="addAccount">添加账户</button><button id="cancelCard" hidden>取消修改</button></div>
     </div>
     <div class="panel"><h2>账户汇总 <span>SUMMARY</span></h2>
       <div class="barrow"><span>账户总余额</span><div></div><b id="accountTotal" style="text-align:right">¥0.00</b></div>
@@ -203,9 +232,25 @@ button.catLine:hover{background:#193453}
       <hr style="border-color:var(--line)">
       <div class="label">其他资产（房产、理财等）</div><div class="value cyan" id="manualAssetValue">¥0.00</div>
       <div class="mini">总资产 = 账户总余额 + 其他资产 + 投资市值</div>
+      <div id="bankPanel" hidden><h2>银行卡合计 <span>BY BANK</span></h2><div id="bankTotals"></div></div>
     </div>
   </div>
   <div class="panel" style="margin-top:14px"><h2>账户明细 <span>ACCOUNT LIST</span></h2><div id="accountTable"></div></div>
+  <div class="panel" id="tracePanel" hidden style="margin-top:14px">
+    <h2>逐笔对账 <span>ACCOUNT STATEMENT</span></h2>
+    <div class="actions traceControls">
+      <select id="traceSelect" aria-label="对账账户"></select>
+      <input id="realBalance" type="text" inputmode="decimal" autocomplete="off" aria-label="实际余额，仅供核对" placeholder="输入实际余额，仅比较，不改账">
+      <b id="traceDiff" role="status"></b>
+      <button id="traceTransactions">筛选该账户的交易</button>
+    </div>
+    <div id="traceSummary"></div>
+    <div class="amber" id="traceWarn"></div>
+    <div class="mini">包含转账、还款、投资和余额校准。挂账消费在实际还款时扣款。当日登记的还款、投资和校准使用录入时间。无时间的交易和投资排在当天有时间的交易前，旧校准排在日末。同秒按记录顺序计算，日内先后可能与银行不同。</div>
+    <div class="actions" style="margin-bottom:10px"><span class="mini" id="traceCount"></span><button id="traceHome" hidden>返回最新流水</button></div>
+    <div id="traceRows"></div>
+    <button id="traceMore" style="margin-top:12px" hidden>查看更多流水</button>
+  </div>
   <div class="panel" style="margin-top:14px"><h2>余额调整记录 <span>ADJUSTMENTS</span></h2><div id="adjustTable"></div></div>
 </section>
 
@@ -544,7 +589,7 @@ button.catLine:hover{background:#193453}
 <section id="backup" class="tabscreen">
  <div class="panel" style="margin-bottom:14px"><h2>账本核对 <span>CHECK</span></h2><div id="checks4"></div>
  <div class="actions"><button id="inspect4" class="primary">核对余额与保存状态</button><span class="mini">只读核对，不会改动账本</span></div><div role="status" id="inspectResult" style="margin-top:10px"></div></div>
- <div class="notice">V5.6 沿用原首页账本，与 V4.3 独立版分开保存。迁移时请选择旧版的完整 JSON。请先下载一份当前备份，再确认替换。旧账本缺少的扣款账户需要手动核对。</div>
+ <div class="notice">离线版和网页版各自保存账本，不会自动同步。如需导入离线版账本，请先在离线版下载完整备份 JSON，再在这里选择文件并恢复。恢复会替换当前账本，建议提前备份。</div>
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
@@ -560,7 +605,7 @@ button.catLine:hover{background:#193453}
   </div>
 </section>
 
-<footer>FINANCE OS · LOCAL FIRST · IndexedDB 引擎 · 请定期备份</footer>
+<footer>FINANCE OS · 网页版 · 账本保存在当前浏览器中，请定期导出 JSON 备份</footer>
 </main>
 
 <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
@@ -584,22 +629,22 @@ button.catLine:hover{background:#193453}
 
 </div>
 <script defer src="js/state.js"></script>
-<script defer src="js/utils.js"></script>
-<script defer src="js/models-56.js"></script>
-<script defer src="js/database-56.js"></script>
-<script defer src="js/ledger-53.js"></script>
+<script defer src="js/utils-57.js"></script>
+<script defer src="js/models-57.js"></script>
+<script defer src="js/database-57.js"></script>
+<script defer src="js/ledger-57.js"></script>
 <script defer src="js/charts.js"></script>
-<script defer src="js/dashboard-55.js"></script>
-<script defer src="js/transactions-56.js"></script>
-<script defer src="js/accounts.js"></script>
+<script defer src="js/dashboard-57.js"></script>
+<script defer src="js/transactions-57.js"></script>
+<script defer src="js/accounts-57.js"></script>
 <script defer src="js/assets.js"></script>
-<script defer src="js/liabilities-56.js"></script>
-<script defer src="js/credit-55.js"></script>
+<script defer src="js/liabilities-57.js"></script>
+<script defer src="js/credit-57.js"></script>
 <script defer src="js/budget-56.js"></script>
 <script defer src="js/reports-55.js"></script>
-<script defer src="js/investment.js"></script>
-<script defer src="js/backup-56.js"></script>
-<script defer src="js/app-55.js"></script>
+<script defer src="js/investment-57.js"></script>
+<script defer src="js/backup-57.js"></script>
+<script defer src="js/app-57.js"></script>
 <script defer src="js/main-54.js"></script>
 </body>
 </html>
