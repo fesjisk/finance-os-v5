@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FINANCE OS 5.7 · 个人账本</title>
+<title>FINANCE OS 5.8 · 个人账本</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
 .customBox{margin:12px 0;border:1px solid #2c506c;border-radius:13px;padding:16px;background:#0d2034;color:#dceafd;line-height:1.6;text-align:left}
@@ -45,9 +45,7 @@
 .catLine span,.barrow>span{overflow-wrap:anywhere}
 .catLine small{color:var(--muted)}
 button.catLine:hover{background:#193453}
-#transactions .field,#budget .field{min-width:0}
-#budgetOverview .barrow{grid-template-columns:minmax(0,1fr) minmax(38px,1fr) minmax(90px,auto)}
-#budgetOverview .barrow b{overflow-wrap:anywhere}
+#transactions .field{min-width:0}
 #transactions .txFilters{margin-bottom:12px}
 @media(min-width:1120px){#transactions .txFilters{grid-template-columns:1.5fr repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){#catManage .actions{gap:5px}#catManage button{font-size:12px;padding:8px}.catLine{padding-left:15px}}
@@ -74,6 +72,68 @@ button.catLine:hover{background:#193453}
 #finRoot button.balLink:hover{text-decoration:underline}
 @media(min-width:1120px){#transactions .txFilters{grid-template-columns:1.4fr 1.3fr repeat(5,minmax(0,1fr))}}
 @media(max-width:680px){#traceSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.traceControls select,.traceControls input{max-width:none}#accounts .formgrid{grid-template-columns:1fr!important}}
+.wrap>.cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.wrap>.cards>.card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:14px 18px;text-align:left;min-width:0}
+.wrap>.cards .card>.label{font-size:13px;color:#b6c9df}
+.wrap>.cards .card>.value{grid-area:1/2/3/3;text-align:right;font-size:clamp(17px,1.65vw,26px);overflow-wrap:anywhere;margin:0}
+.wrap>.cards .card>.muted,.wrap>.cards .card>.mini{font-size:10px;letter-spacing:.6px;grid-column:1}
+.wrap>.cards .card:nth-child(-n+3){border-top:2px solid #2c6686}
+.wrap>.cards .card:nth-child(2){border-top-color:#9d5666}
+.wrap>.cards .card:first-child{border-top-color:#378c81}
+#overview [hidden]{display:none!important}
+#overviewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ovtoolbar,.ovbar,.ovpanel h2{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ovtoolbar{margin:16px 0 12px}.ovtoolbar b{font-size:17px}.ovtoolbar .mini{margin-left:14px}
+#openLayout{font-size:13px;padding:8px 12px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+#openLayout svg{color:var(--cyan)}
+#layoutEditor{margin-bottom:14px}
+#layoutRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#layoutRows>.ovbar{padding:8px 10px;background:#0d192a;border-radius:9px}
+#layoutRows label,.adjSwitch{display:flex;align-items:center;gap:8px;cursor:pointer}
+#layoutRows button,#restoreLayout{padding:5px 10px;margin-left:4px}
+#layoutRows input,.adjSwitch input{width:auto;accent-color:var(--cyan)}
+.adjSwitch{font-size:12px;color:#b9cce5;float:right;font-weight:400}
+.ovpanel{min-width:0;padding:18px 20px}
+.ovpanel h2{margin:0 0 15px;padding-bottom:13px;border-bottom:1px solid #253851}
+.ovpanel h2 button,#overview .ovcat,#overview button.ovacc,.ovstats button{border:0;background:none;text-align:left;padding:0}
+.ovpanel h2 button[data-fold]{font-weight:650;display:flex;align-items:center;gap:10px}
+.ovpanel h2 button[data-fold]::before,.ovbank summary>span::before{content:'';display:inline-block;border:solid #68cef2;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(45deg);margin-top:-3px}
+.ovpanel.is-folded h2 button[data-fold]::before,.ovbank:not([open]) summary>span::before{transform:rotate(-45deg);margin-top:0}
+.ovpanel.is-folded{align-self:start}.ovpanel.is-folded h2{margin:0;padding:0;border:0}
+.ovpanel h2 small,.ovacc small,.ovcat small,.ovstats small{font-weight:400;font-size:12px;color:#9eb1c9;white-space:nowrap}
+.ovpanel .ovmore,#dueThisMonth summary{font-size:12px;color:var(--cyan);cursor:pointer}
+#overview .ovpanel button:hover{color:var(--cyan)}
+.ovempty{color:var(--muted);padding:20px 0;text-align:center;font-size:13px}
+.ovmix{display:grid;align-items:center;grid-template-columns:minmax(125px,32%) minmax(0,1fr);gap:clamp(14px,2vw,32px)}
+.ovring{width:100%;max-width:185px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;justify-self:center}
+.ovring>div{background:#122136;border-radius:50%;width:75%;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:6px}
+.ovring span{color:#9eb1c9;font-size:12px}.ovring b{font-size:clamp(13px,1.1vw,18px);max-width:100%;overflow-wrap:anywhere}
+#overview .ovcat,.ovacc,#overview button.ovacc{display:grid;align-items:center;grid-template-columns:9px minmax(0,1fr) max-content 54px;width:100%;gap:9px;padding:10px 4px;cursor:pointer;list-style:none;font-size:13px;border-radius:6px}
+.ovcat i,.ovstats i{display:inline-block;width:9px;height:9px;border-radius:3px}
+.ovcat span,.ovacc span,.ovdue b{overflow-wrap:anywhere}
+.ovcat b,.ovcat small,.ovacc b,.ovacc small{text-align:right;font-variant-numeric:tabular-nums}
+#overview .ovcat:hover,#overview button.ovacc:hover,.ovbank summary:hover,.ovstats button:hover{background:#1a344e}
+.ovcat::-webkit-details-marker,.ovbank summary::-webkit-details-marker{display:none}
+#overview .ovacc,#overview button.ovacc{grid-template-columns:minmax(0,1fr) max-content 58px;padding:12px 6px}
+#overview div.ovacc{cursor:default}
+.ovbank summary>span::before{margin:0 12px 2px 2px}
+.ovbank summary{font-weight:650}
+.ovbank em{font-size:11px;font-weight:400;font-style:normal;background:#1c3852;padding:3px 6px;color:#93dbf5;border-radius:5px;margin-left:3px;white-space:nowrap}
+#accountBars .ovbank>.ovacc:not(summary){padding:8px 6px 8px 26px;font-size:12px;color:#b5c6dc}
+#accountBars>.ovtotal{border-radius:0;border-top:1px solid #2c435f;margin-top:6px;font-weight:600;color:var(--cyan)}
+.ovstripe{height:9px;display:flex;gap:2px;border-radius:8px;overflow:hidden;margin:20px 0 12px;background:#24374d}
+.ovstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ovstats button{display:grid;gap:7px;padding:6px 4px;font-size:13px;overflow-wrap:anywhere}
+.ovstats i{margin-right:7px}.ovstats b{font-size:16px}
+.ovdue{display:flex;align-items:center;gap:10px;font-size:13px;margin:10px 0}.ovdue b{flex:1}.ovdue button{padding:5px 10px}
+#dueThisMonth{max-height:300px;overflow:auto}
+#overview #recent .empty{padding:12px}
+@media(max-width:1100px){#overviewGrid{grid-template-columns:minmax(0,1fr)}.wrap>.cards>.card{display:flex;flex-direction:column;align-items:flex-start}.wrap>.cards .card>.value{font-size:20px;text-align:left}.ovmix{grid-template-columns:32% 1fr}#layoutRows{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.wrap>.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wrap>.cards>.card{padding:12px}.wrap>.cards .card>.value{font-size:18px}.ovtoolbar .mini{display:block;margin:4px 0 0;font-size:10px}.ovpanel{padding:14px}.ovmix{grid-template-columns:minmax(0,1fr);gap:12px}.ovring{width:140px}#layoutRows{grid-template-columns:1fr}.ovstats{gap:2px}.ovstats b{font-size:13px}.adjSwitch{float:none;margin:10px 0}.ovdue{flex-wrap:wrap}.ovdue span{font-size:11px}#allRecent{font-size:12px}#overview .ovcat,#overview button.ovacc,.ovacc{font-size:12px;gap:5px}.ovbank em{display:none}}
+#finRoot #debtShortcut{display:grid}
+@media(max-width:1100px){#finRoot #debtShortcut{display:flex}}
+#overview #accountBars .ovbank>button.ovacc{padding:8px 6px 8px 26px;font-size:12px;color:#b5c6dc}
+#overviewGrid .ovpanel.is-folded{grid-column:1/-1!important}
 </style>
 </head>
 <body><div id="finRoot">
@@ -86,35 +146,34 @@ button.catLine:hover{background:#193453}
 </header>
 <main class="wrap">
  <div id="writeWarning" hidden class="notice" role="alert"></div>
- <div id="oldNote" hidden class="notice">检测到旧版账本。可以预览旧账本并复制到网页版 V5.7，原有旧版数据会保留。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
+ <div id="oldNote" hidden class="notice">检测到旧版账本。可以预览旧账本并复制到网页版 V5.8，原有旧版数据会保留。<button id="migrateV3" hidden>预览并复制旧账本</button> <button id="dismiss4">暂不导入</button></div>
  <div id="auditNote" hidden class="notice"></div>
 <div class="top">
   <div>
-    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.7</div>
+    <div class="eyebrow">FINANCIAL COMMAND CENTER / V5.8</div>
     <h1>个人金融数据驾驶舱</h1>
-    <div class="muted">多账户资金 · 消费去向 · 资产负债 · 预算管理 · 投资持仓</div>
+    <div class="muted">多账户资金 · 消费去向 · 资产负债 · 投资持仓</div>
   </div>
   <div style="width:160px"><label class="muted">统计月份</label><input id="month" type="month"></div>
 </div>
 
 <div class="cards">
-  <div class="card"><div class="label">本月收入</div><div class="value green" id="income">¥0.00</div><div class="muted">INCOME</div></div>
-  <div class="card"><div class="label">本月净消费</div><div class="value red" id="expense">¥0.00</div><div class="muted">EXPENSE (NET)</div></div>
-  <div class="card"><div class="label">本月现金流结余</div><div class="value cyan" id="cashflow">¥0.00</div><div class="muted">NET CASH FLOW<span id="borrowNote" class="mini" style="display:block"></span></div></div>
   <div class="card"><div class="label">总资产</div><div class="value green" id="assetCard">¥0.00</div><div class="muted">TOTAL ASSETS</div></div>
   <button type="button" class="card" id="debtShortcut" title="查看所有未结清负债"><div class="label">总负债 · 全部未还</div><div class="value red" id="debtCard">¥0.00</div><div class="mini" id="allDebtCount">查看全部</div></button>
   <div class="card"><div class="label">当前净资产</div><div class="value cyan" id="networth">¥0.00</div><div class="muted">NET WORTH</div></div>
+  <div class="card"><div class="label">本月收入</div><div class="value green" id="income">¥0.00</div><div class="muted">INCOME</div></div>
+  <div class="card"><div class="label">本月净消费</div><div class="value red" id="expense">¥0.00</div><div class="muted">EXPENSE (NET)</div></div>
+  <div class="card"><div class="label">本月现金流结余</div><div class="value cyan" id="cashflow">¥0.00</div><div class="muted">NET CASH FLOW<span id="borrowNote" class="mini" style="display:block"></span></div></div>
 </div>
 
 <div id="customPending" class="notice" hidden></div>
 <nav>
-  <button data-tab="overview">总览</button>
+  <button class="active" data-tab="overview">总览</button>
   <button data-tab="transactions">交易明细</button>
   <button data-tab="accounts">账户</button>
   <button data-tab="assets">其他资产</button>
-  <button class="active" data-tab="liabilities">负债<span id="creditNavBadge" class="nav-badge hidden">0</span></button>
+  <button data-tab="liabilities">负债<span id="creditNavBadge" class="nav-badge hidden">0</span></button>
   <button data-tab="invest">投资</button>
-  <button data-tab="budget">预算管理</button>
   <button data-tab="reports">报表</button>
   <button data-tab="import">账单导入</button>
   <button data-tab="analysis">深度分析</button>
@@ -122,21 +181,39 @@ button.catLine:hover{background:#193453}
 </nav>
 
 <!-- 总览 -->
-<section id="overview" class="tabscreen">
-  <section id="customHome" class="customBox" hidden></section>
-  <div class="grid">
-    <div class="panel"><h2>本月预算执行 <span>BUDGET STATUS</span></h2><div id="budgetOverview" class="empty">尚未设置本月预算</div></div>
-    <div class="panel"><h2>消费结构 <span>EXPENSE MIX</span></h2><canvas id="pie"></canvas><div id="pieLegend" class="muted"></div></div>
-    <div class="panel"><h2>消费分类排行 <span>EXPENSE RANKING</span></h2><div id="expenseBars" class="empty">暂无消费数据</div></div>
-    <div class="panel"><h2>资产构成 <span>ASSET MIX</span></h2><canvas id="assetPie"></canvas><div id="assetLegend" class="muted"></div></div>
-    <div class="panel"><h2>账户资金分布 <span>WHERE THE MONEY IS</span></h2><div id="accountBars" class="empty">还没有可用账户</div></div>
-    <div class="panel"><h2>必要性分析 <span>NECESSITY · 点击条目查看明细</span></h2><div id="necessity" class="empty">暂无本月消费数据</div></div>
+<section id="overview" class="tabscreen active">
+  <div class="ovtoolbar"><div><b>财务总览</b><span id="viewPeriod" class="mini"></span></div><button id="openLayout" aria-controls="layoutEditor" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 5h5m4 0h7M2 15h8m4 0h4"/><circle cx="9" cy="5" r="2"/><circle cx="12" cy="15" r="2"/></svg>自定义布局</button></div>
+  <section id="layoutEditor" class="panel" hidden>
+    <div class="ovbar"><b>显示与排序</b><button id="restoreLayout">恢复默认</button></div>
+    <div class="mini" id="layoutStatus" role="status">勾选要显示的模块，用箭头调整顺序。布局自动保存在当前浏览器。</div>
+    <div id="layoutRows"></div>
+  </section>
+  <div id="overviewGrid">
+    <div id="ovSpend" class="ovpanel panel">
+      <h2><button data-fold="Spend" aria-controls="spendBody" aria-expanded="true">消费分析</button><small>所选月 · 净支出</small></h2>
+      <div id="spendBody"><div id="expenseBars"></div><div id="expenseDetails"></div></div>
+    </div>
+    <div id="ovAssets" class="ovpanel panel">
+      <h2><button data-fold="Assets" aria-controls="assetsBody" aria-expanded="true">资产分布</button><small>当前余额</small></h2>
+      <div id="assetsBody"><div id="accountBars"></div></div>
+    </div>
+    <div id="ovNeeds" class="ovpanel panel">
+      <h2><button data-fold="Needs" aria-controls="needsBody" aria-expanded="true">消费必要性</button><small>所选月 · 退款前</small></h2>
+      <div id="needsBody"><div id="necessity"></div></div>
+    </div>
+    <div id="ovDue" class="ovpanel panel">
+      <h2><button data-fold="Due" aria-controls="dueBody" aria-expanded="true">还款提醒</button><small id="overviewDueTitle"></small></h2>
+      <div id="dueBody"><div id="dueThisMonth"></div></div>
+    </div>
+    <div id="ovRecent" class="ovpanel panel">
+      <h2><button data-fold="Recent" aria-controls="recentBody" aria-expanded="true">最近交易</button><button class="ovmore" id="allRecent">全部交易 →</button></h2>
+      <div id="recentBody"><div id="recent"></div></div>
+    </div>
+    <div id="ovDebt" class="ovpanel panel">
+      <h2><button data-fold="Debt" aria-controls="debtBody" aria-expanded="false">负债构成</button><small>全部未结清项目</small></h2>
+      <div id="debtBody" hidden><div id="debtSnapshot"></div><section id="customHome" class="customBox" hidden></section></div>
+    </div>
   </div>
-  <div class="grid" style="margin-top:14px">
-    <div class="panel"><h2>负债快照 <span>DEBT SNAPSHOT</span></h2><div id="debtSnapshot" class="empty">暂无负债记录</div></div>
-    <div class="panel"><h2><b id="overviewDueTitle">所选月还款日历</b> <span>DUE THIS MONTH</span></h2><div id="dueThisMonth" class="empty">本月没有还款计划</div></div>
-  </div>
-  <div class="panel" style="margin-top:14px"><h2>最近交易 <span>RECENT ACTIVITY</span></h2><div id="recent"></div></div>
 </section>
 
 <!-- 交易明细 -->
@@ -193,7 +270,7 @@ button.catLine:hover{background:#193453}
       <span class="mini" id="txHint">转账不计入收入或支出，只移动账户余额</span>
     </div>
   </div>
-  <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span></h2>
+  <div class="panel" style="margin-top:14px"><h2>全部交易 <span>TRANSACTION DATABASE</span><label class="adjSwitch"><input type="checkbox" id="showAdjustments">显示余额校准</label></h2>
     <div class="formgrid txFilters">
       <div class="field"><label for="searchTx">搜索商品、商家或分类</label><input id="searchTx" placeholder="输入关键词"></div>
       <div class="field"><label for="filterAccount">账户 / 银行卡</label><select id="filterAccount"></select></div>
@@ -282,7 +359,7 @@ button.catLine:hover{background:#193453}
 </section>
 
 <!-- 负债 -->
-<section id="liabilities" class="tabscreen active">
+<section id="liabilities" class="tabscreen">
   <div class="panel" id="allDebtBox">
     <div class="debtTiles">
       <div><div class="label">总负债 · 全部月份</div><strong class="value red" id="liabTotal"></strong><div class="mini" id="liabCount"></div></div>
@@ -495,23 +572,6 @@ button.catLine:hover{background:#193453}
   <div class="panel" style="margin-top:14px"><h2>投资流水 <span>INVEST LOG</span></h2><div id="ivTxnTable" class="empty">暂无投资流水</div></div></details>
 </section>
 
-<!-- 预算管理 -->
-<section id="budget" class="tabscreen">
-  <div class="notice">一级预算覆盖该类全部净支出，二级预算用于单独跟踪。两者同时设置时，报表只合计一级预算。</div>
-  <div class="two">
-    <div class="panel"><h2>设置预算 <span>SET BUDGET</span></h2>
-      <div class="formgrid">
-        <div class="field"><label>月份</label><input id="bMonth" type="month"></div>
-        <div class="field"><label for="bCategory">一级分类</label><select id="bCategory"></select></div>
-        <div class="field"><label for="bSub">二级分类（选填）</label><select id="bSub"></select></div>
-        <div class="field"><label>预算金额（元）</label><input id="bAmount" type="number" min="0" step=".01"></div>
-      </div>
-      <div class="actions"><button class="primary" id="saveBudget">保存预算</button></div>
-    </div>
-    <div class="panel"><h2>预算明细 <span>BUDGET LIST</span></h2><div id="budgetTable"></div></div>
-  </div>
-</section>
-
 <!-- 导入 -->
 <section id="import" class="tabscreen">
   <div class="notice">数据只保存在当前浏览器。建议定期在「数据备份」导出 JSON。</div>
@@ -593,7 +653,7 @@ button.catLine:hover{background:#193453}
  <div class="panel" style="margin-bottom:14px"><h2>本机快照 <span>HISTORY</span></h2><div class="mini">每天首次修改已有账本、导入 JSON 或清空前保存，保留最近 6 份。清除浏览器站点数据也会清除这些快照。</div><div id="history4"></div></div>
   <div class="two">
     <div class="panel"><h2>导出数据 <span>EXPORT</span></h2>
-      <p class="muted">JSON 包含自定义分类、账户、交易、资产、负债、预算和投资。</p>
+      <p class="muted">JSON 包含自定义分类、账户、交易、资产、负债和投资。</p>
       <button class="primary" id="exportJson">下载完整备份 JSON</button>
       <div class="actions"><button id="exportCsv">导出交易明细 CSV</button></div>
     </div>
@@ -630,21 +690,20 @@ button.catLine:hover{background:#193453}
 </div>
 <script defer src="js/state.js"></script>
 <script defer src="js/utils-57.js"></script>
-<script defer src="js/models-57.js"></script>
-<script defer src="js/database-57.js"></script>
+<script defer src="js/models-58.js"></script>
+<script defer src="js/database-58.js"></script>
 <script defer src="js/ledger-57.js"></script>
 <script defer src="js/charts.js"></script>
-<script defer src="js/dashboard-57.js"></script>
-<script defer src="js/transactions-57.js"></script>
-<script defer src="js/accounts-57.js"></script>
+<script defer src="js/dashboard-58.js"></script>
+<script defer src="js/transactions-58.js"></script>
+<script defer src="js/accounts-58.js"></script>
 <script defer src="js/assets.js"></script>
 <script defer src="js/liabilities-57.js"></script>
 <script defer src="js/credit-57.js"></script>
-<script defer src="js/budget-56.js"></script>
-<script defer src="js/reports-55.js"></script>
+<script defer src="js/reports-58.js"></script>
 <script defer src="js/investment-57.js"></script>
-<script defer src="js/backup-57.js"></script>
-<script defer src="js/app-57.js"></script>
+<script defer src="js/backup-58.js"></script>
+<script defer src="js/app-58.js"></script>
 <script defer src="js/main-54.js"></script>
 </body>
 </html>
